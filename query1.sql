@@ -96,3 +96,26 @@ INSERT INTO grievances (title, description, category_id, user_id, status, priori
 
 INSERT INTO status_logs (grievance_id, old_status, new_status, updated_by, remarks)
 VALUES (3, 'PENDING', 'IN_PROGRESS', 2, 'Assigned to maintenance team');
+
+
+UPDATE users SET password = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy' WHERE username = 'student1';
+SELECT * FROM users;
+
+SELECT * from users
+
+    -- Update all passwords to BCrypt hash of "password123"
+UPDATE users
+SET password = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+SELECT username,password from users;
+
+UPDATE users
+SET password = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+SELECT username, password, LENGTH(password) as password_length
+FROM users;
+
+select * from users;
+
+
+

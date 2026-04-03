@@ -1,0 +1,84 @@
+On branch main
+Your branch and 'origin/main' have diverged,
+and have 1 and 1 different commits each, respectively.
+  (use "git pull" if you want to integrate the remote branch with yours)
+
+You have unmerged paths.
+  (fix conflicts and run "git commit")
+  (use "git merge --abort" to abort the merge)
+
+Changes to be committed:
+	new file:   grievancehub/HELP.md
+	new file:   grievancehub/target/classes/application-dev.properties
+	new file:   grievancehub/target/classes/application.properties
+	new file:   grievancehub/target/classes/com/college/grievancehub/GrievancehubApplication.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/model/categories.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/model/feedback.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/model/grievance.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/model/role.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/model/status_log.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/model/user.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/repository/category_repo.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/repository/feedback_repo.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/repository/grieve_repo.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/repository/role_repo.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/repository/status_log_repo.class
+	new file:   grievancehub/target/classes/com/college/grievancehub/repository/user_repo.class
+	new file:   grievancehub/target/maven-status/maven-compiler-plugin/compile/default-compile/createdFiles.lst
+	new file:   grievancehub/target/maven-status/maven-compiler-plugin/compile/default-compile/inputFiles.lst
+	new file:   grievancehub/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/createdFiles.lst
+	new file:   grievancehub/target/maven-status/maven-compiler-plugin/testCompile/default-testCompile/inputFiles.lst
+	new file:   grievancehub/target/surefire-reports/TEST-com.college.grievancehub.GrievancehubApplicationTests.xml
+	new file:   grievancehub/target/surefire-reports/com.college.grievancehub.GrievancehubApplicationTests.txt
+	new file:   grievancehub/target/test-classes/application.properties
+	new file:   grievancehub/target/test-classes/com/college/grievancehub/GrievancehubApplicationTests.class
+
+Unmerged paths:
+  (use "git add <file>..." to mark resolution)
+	both added:      grievancehub/DB_SETUP.md
+	both added:      grievancehub/scripts/create_grievance_db.sql
+	both added:      grievancehub/src/main/java/com/college/grievancehub/model/categories.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/model/feedback.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/model/grievance.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/model/role.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/model/status_log.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/model/user.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/repository/category_repo.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/repository/feedback_repo.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/repository/grieve_repo.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/repository/role_repo.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/repository/status_log_repo.java
+	both added:      grievancehub/src/main/java/com/college/grievancehub/repository/user_repo.java
+	both added:      grievancehub/src/main/resources/application-dev.properties
+	both added:      grievancehub/src/main/resources/application.properties
+	both added:      grievancehub/src/test/resources/application.properties
+	both added:      query1.sql
+	both added:      script.sql
+	both added:      testquery.sql
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   grievancehub/target/classes/application-dev.properties
+	modified:   grievancehub/target/classes/application.properties
+	modified:   grievancehub/target/classes/com/college/grievancehub/GrievancehubApplication.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/model/categories.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/model/feedback.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/model/grievance.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/model/role.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/model/status_log.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/model/user.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/repository/category_repo.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/repository/feedback_repo.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/repository/grieve_repo.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/repository/role_repo.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/repository/status_log_repo.class
+	modified:   grievancehub/target/classes/com/college/grievancehub/repository/user_repo.class
+	modified:   grievancehub/target/test-classes/application.properties
+	modified:   grievancehub/target/test-classes/com/college/grievancehub/GrievancehubApplicationTests.class
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	git-log.txt
+	git-status.txt
+
