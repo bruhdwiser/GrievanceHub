@@ -1,0 +1,181 @@
+/* Minecraft Theme Base */
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+:root {
+  --mc-brown-primary: #8B4513;
+  --mc-brown-dark: #654321;
+  --mc-brown-light: #A0522D;
+  --mc-green-primary: #228B22;
+  --mc-stone: #696969;
+  --mc-stone-dark: #2C2C2C;
+  --mc-sky: #87CEEB;
+  --mc-text-light: #FFFFFF;
+  --mc-text-dark: #2C2C2C;
+  --mc-border-shadow: #000000;
+  --mc-diamond: #00FFFF;
+  --mc-redstone: #FF0000;
+  --mc-gold: #FFD700;
+  
+  --font-mc: 'Press Start 2P', monospace;
+}
+
+body {
+  font-family: var(--font-mc);
+  background-color: var(--mc-sky);
+  background-image: 
+    linear-gradient(90deg, rgba(255,255,255,0.1) 1px, transparent 1px),
+    linear-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+  background-size: 64px 64px;
+  color: var(--mc-text-dark);
+  margin: 0;
+  padding: 0;
+  line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-mc);
+  text-shadow: 2px 2px 0 var(--mc-stone-dark);
+  color: var(--mc-text-light);
+}
+
+.mc-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* Base Minecraft Card (Chest or Planks look) */
+.mc-card {
+  background-color: var(--mc-brown-primary);
+  border: 4px solid var(--mc-brown-dark);
+  border-style: outset;
+  box-shadow: inset -4px -4px 0px rgba(0,0,0,0.3), inset 4px 4px 0px rgba(255,255,255,0.2), 8px 8px 0 rgba(0,0,0,0.5);
+  padding: 24px;
+  color: var(--mc-text-light);
+  image-rendering: pixelated;
+  margin-bottom: 20px;
+}
+
+.mc-card-stone {
+  background-color: var(--mc-stone);
+  border-color: var(--mc-stone-dark);
+}
+
+/* Minecraft Standard Button */
+.mc-btn {
+  background-color: var(--mc-stone);
+  border: 4px solid var(--mc-border-shadow);
+  border-top-color: #A9A9A9;
+  border-left-color: #A9A9A9;
+  border-bottom-color: #2F4F4F;
+  border-right-color: #2F4F4F;
+  color: var(--mc-text-light);
+  font-family: var(--font-mc);
+  font-size: 14px;
+  padding: 12px 20px;
+  cursor: pointer;
+  text-shadow: 2px 2px 0 #000;
+  box-shadow: inset -2px -2px 0px rgba(0,0,0,0.2), 4px 4px 0 rgba(0,0,0,0.4);
+  transition: transform 0.1s steps(2);
+}
+
+.mc-btn:active {
+  border-top-color: #2F4F4F;
+  border-left-color: #2F4F4F;
+  border-bottom-color: #A9A9A9;
+  border-right-color: #A9A9A9;
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 rgba(0,0,0,0);
+}
+
+.mc-btn:hover {
+  background-color: #808080;
+}
+
+.mc-btn-primary {
+  background-color: var(--mc-green-primary);
+  border-top-color: #32CD32;
+  border-left-color: #32CD32;
+  border-bottom-color: #006400;
+  border-right-color: #006400;
+}
+
+.mc-btn-primary:hover {
+  background-color: #2E8B57;
+}
+
+.mc-btn-danger {
+  background-color: var(--mc-redstone);
+  border-top-color: #FF6347;
+  border-left-color: #FF6347;
+  border-bottom-color: #8B0000;
+  border-right-color: #8B0000;
+}
+
+.mc-btn-danger:hover {
+  background-color: #DC143C;
+}
+
+/* Sign / Input Textbox */
+.mc-input {
+  background-color: #000000;
+  border: 4px solid #555555;
+  border-top-color: #333333;
+  border-left-color: #333333;
+  color: var(--mc-text-light);
+  font-family: var(--font-mc);
+  font-size: 14px;
+  padding: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 15px;
+}
+
+.mc-input:focus {
+  outline: 2px solid white;
+}
+
+/* Status Badges */
+.mc-badge {
+  display: inline-block;
+  padding: 8px 12px;
+  font-size: 10px;
+  color: #fff;
+  border: 2px solid #000;
+  text-shadow: 1px 1px 0 #000;
+}
+
+.badge-pending {
+  background-color: var(--mc-gold);
+}
+
+.badge-in-progress {
+  background-color: var(--mc-diamond);
+  color: #000;
+  text-shadow: none;
+}
+
+.badge-resolved {
+  background-color: var(--mc-green-primary);
+}
+
+.badge-closed {
+  background-color: var(--mc-stone);
+}
+
+/* Specific component containers */
+.mc-chest {
+  position: relative;
+  background-image: 
+    linear-gradient(#8B4513 50%, #654321 50%);
+  background-size: 100% 32px;
+  border: 8px solid #000;
+}
+
+.p-4 { padding: 16px; }
+.mb-4 { margin-bottom: 16px; }
+.mt-4 { margin-top: 16px; }
+.flex { display: flex; }
+.justify-between { justify-content: space-between; }
+.items-center { align-items: center; }
+.text-center { text-align: center; }

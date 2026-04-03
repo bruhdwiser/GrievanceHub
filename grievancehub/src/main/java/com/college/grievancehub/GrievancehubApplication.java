@@ -22,7 +22,7 @@ public class GrievancehubApplication {
 
 	@Bean
 	public CommandLineRunner testDatabase(role_repo roleRepository,
-										  user_repo userRepository) {
+			user_repo userRepository) {
 		return args -> {
 			System.out.println("=================================");
 			System.out.println("TESTING DATABASE CONNECTION...");
@@ -36,7 +36,8 @@ public class GrievancehubApplication {
 			// Test 2: Fetch all users
 			List<user> users = userRepository.findAll();
 			System.out.println("✅ Users found: " + users.size());
-			users.forEach(user -> System.out.println("   - " + user.getFullName() + " (" + user.getRole() .getName() + ")"));
+			users.forEach(
+					user -> System.out.println("   - " + user.getFullName() + " (" + user.getRole().getName() + ")"));
 
 			System.out.println("=================================");
 			System.out.println("✅ DATABASE CONNECTION SUCCESSFUL!");
