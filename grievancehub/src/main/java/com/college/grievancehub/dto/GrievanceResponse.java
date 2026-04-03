@@ -6,7 +6,8 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * DTO for grievance response with full details
+ * DTO for grievance response with full details including
+ * routing, escalation, and attachment info.
  */
 @Data
 @AllArgsConstructor
@@ -22,4 +23,27 @@ public class GrievanceResponse {
     private String priority;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+
+    // ── New fields ──
+
+    /** Unique tracking token (e.g., GH-2026-00042) */
+    private String trackingToken;
+
+    /** Whether submitted anonymously */
+    private Boolean isAnonymous;
+
+    /** Auto-assigned department name */
+    private String departmentName;
+
+    /** Name of the faculty/admin this grievance is assigned to */
+    private String assignedToName;
+
+    /** SLA deadline */
+    private LocalDateTime dueDate;
+
+    /** Whether auto-escalated due to SLA breach */
+    private Boolean isEscalated;
+
+    /** Number of file attachments */
+    private int attachmentCount;
 }

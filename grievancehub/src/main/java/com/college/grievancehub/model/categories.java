@@ -20,4 +20,21 @@ public class categories {
 
     @Column(columnDefinition = "TEXT")
     private String description;
+
+    /**
+     * The department this category routes grievances to.
+     * When a grievance is submitted with this category,
+     * it is auto-assigned to this department's head.
+     */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "department_id")
+    private Department department;
+
+    /**
+     * Default priority for grievances in this category.
+     * Can be overridden by keyword detection.
+     * Values: LOW, MEDIUM, HIGH
+     */
+    @Column(name = "default_priority", length = 20)
+    private String defaultPriority = "LOW";
 }

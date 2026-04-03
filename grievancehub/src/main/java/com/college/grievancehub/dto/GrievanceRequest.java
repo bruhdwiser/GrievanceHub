@@ -6,7 +6,9 @@ import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 /**
- * DTO for creating a new grievance
+ * DTO for creating a new grievance.
+ * Priority is auto-assigned by the system (category + keyword detection).
+ * userId is optional — null for anonymous submissions.
  */
 @Data
 public class GrievanceRequest {
@@ -22,8 +24,9 @@ public class GrievanceRequest {
     @NotNull(message = "Category is required")
     private Long categoryId;
     
-    @NotNull(message = "User ID is required")
+    /** Null for anonymous submissions */
     private Long userId;
     
-    private String priority; // LOW, MEDIUM, HIGH (optional, defaults to MEDIUM)
+    /** Whether this is an anonymous submission */
+    private Boolean isAnonymous = false;
 }

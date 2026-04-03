@@ -8,10 +8,12 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 import java.util.List;
 
 @SpringBootApplication
+@EnableScheduling
 public class GrievancehubApplication {
 
 	public static void main(String[] args) {
@@ -38,6 +40,7 @@ public class GrievancehubApplication {
 
 			System.out.println("=================================");
 			System.out.println("✅ DATABASE CONNECTION SUCCESSFUL!");
+			System.out.println("✅ SLA Escalation scheduler ENABLED");
 			System.out.println("=================================");
 		};
 	}

@@ -51,13 +51,20 @@ public class SecurityConfig {
                 )
 
                 .authorizeHttpRequests(auth -> auth
+                        // Public endpoints (no auth required)
                         .requestMatchers("/api/auth/login").permitAll()
                         .requestMatchers("/api/auth/register").permitAll()
                         .requestMatchers("/api/categories/**").permitAll()
+                        .requestMatchers("/api/grievances/anonymous").permitAll()
+                        .requestMatchers("/api/grievances/track/**").permitAll()
+                        .requestMatchers("/api/attachments/download/**").permitAll()
 
+                        // Admin-only endpoints
                         .requestMatchers("/api/auth/users").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/departments/**").hasAnyRole("ADMIN")
 
+                        // Everything else requires authentication
                         .anyRequest().authenticated()
                 )
 
