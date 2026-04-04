@@ -30,12 +30,14 @@ export const AuthPage = () => {
         login(res);
         redirectBasedOnRole(res.role);
       } else {
+        const roleMap = { '1': 'STUDENT', '2': 'ADMIN', '3': 'FACULTY' };
+        
         const res = await api.register({
           username: formData.username,
           password: formData.password,
           email: formData.email,
           fullName: formData.fullName,
-          roleId: parseInt(formData.roleId)
+          role: roleMap[formData.roleId]
         });
         
         // Auto-login after register logic... 

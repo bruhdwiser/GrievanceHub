@@ -4,6 +4,9 @@ import com.college.grievancehub.dto.LoginRequest;
 import com.college.grievancehub.dto.LoginResponse;
 import com.college.grievancehub.dto.RegisterRequest;
 import com.college.grievancehub.dto.RegisterResponse;
+import com.college.grievancehub.dto.FacultyDetailsRequest;
+import com.college.grievancehub.dto.FacultyApprovalRequest;
+import com.college.grievancehub.dto.FacultyContactDTO;
 import com.college.grievancehub.security.JwtUtil;
 import com.college.grievancehub.service.UserService;
 import jakarta.validation.Valid;
@@ -123,6 +126,52 @@ public class AuthController {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    /**
+     * Get all approved faculties (Accessible to users who are authenticated).
+     * GET /api/auth/faculties
+     *
+     * @return List of FacultyContactDTO
+     */
+    @GetMapping("/faculties")
+    public ResponseEntity<?> getFacultyContacts() {
+        try {
+            List<FacultyContactDTO> faculties = userService.getFacultyContacts();
+            return ResponseEntity.ok(faculties);
+        } catch (Exception e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        }
+    }
+
+    /**
+     * POST /api/auth/{userId}/faculty-details
+     * Save the faculty setup details
+     */
+    @PutMapping("/{userId}/faculty-details")
+    public ResponseEntity<?> updateFacultyDetails(@PathVariable Long userId, @Valid @RequestBody FacultyDetailsRequest request) {
+        try {
+            userService.updateFacultyDetails(userId, request);
+            return ResponseEntity.ok(Map.of("message", "Faculty details updated successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
+    }
+
+    /**
+     * PUT /api/auth/faculty/{userId}/approve
+     * Administrator approves faculty and assigns a department check
+     */
+    @PutMapping("/faculty/{userId}/approve")
+    public ResponseEntity<?> approveFaculty(@PathVariable Long userId, @Valid @RequestBody FacultyApprovalRequest request) {
+        try {
+            userService.approveFacultyAndAssignCategory(userId, request);
+            return ResponseEntity.ok(Map.of("message", "Faculty approved successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
     }
 

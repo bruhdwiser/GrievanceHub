@@ -10,6 +10,7 @@ export const StudentDashboard = () => {
   const { user } = useAuth();
   const [categories, setCategories] = useState([]);
   const [grievances, setGrievances] = useState([]);
+  const [faculties, setFaculties] = useState([]);
   const [formData, setFormData] = useState({ title: '', description: '', categoryId: '', priority: 'LOW' });
   const [loading, setLoading] = useState(false);
   const [selectedGrievance, setSelectedGrievance] = useState(null);
@@ -17,7 +18,17 @@ export const StudentDashboard = () => {
   useEffect(() => {
     loadCategories();
     loadGrievances();
+    loadFaculties();
   }, [user]);
+
+  const loadFaculties = async () => {
+    try {
+      const data = await api.getFacultyContacts();
+      setFaculties(data || []);
+    } catch (e) {
+      console.error("Failed to load faculties");
+    }
+  };
 
   const loadCategories = async () => {
     try {
@@ -155,6 +166,20 @@ export const StudentDashboard = () => {
                     ))}
                     {getComments(selectedGrievance.id).length === 0 && <li>No responses yet.</li>}
                   </ul>
+                  
+                  {/* Faculty Contact Info */}
+                  <h4 style={{ marginTop: '20px', color: 'var(--mc-gold)' }}>👨‍🏫 Assigned Faculty Contacts:</h4>
+                  {faculties.filter(f => f.department === selectedGrievance.categoryName).length === 0 ? (
+                    <p>No faculty assigned yet for this category.</p>
+                  ) : (
+                    faculties.filter(f => f.department === selectedGrievance.categoryName).map((f, i) => (
+                      <div key={i} className="mt-2 p-3" style={{ backgroundColor: 'rgba(255,170,0,0.1)', border: '2px solid var(--mc-gold)' }}>
+                        <p><strong>Name:</strong> {f.fullName}</p>
+                        <p><strong>Email:</strong> <a href={`mailto:${f.email}`} style={{ color: '#fff', textDecoration: 'underline' }}>{f.email}</a></p>
+                        <p><strong>Phone:</strong> {f.phoneNumber}</p>
+                      </div>
+                    ))
+                  )}
                   
                   {selectedGrievance.status === 'RESOLVED' && (
                     <div className="mt-4 p-4" style={{ backgroundColor: 'rgba(0,255,0,0.1)', border: '2px dashed var(--mc-green-primary)' }}>

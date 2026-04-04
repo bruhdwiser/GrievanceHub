@@ -6,34 +6,45 @@ import { MinecraftCard } from '../components/MinecraftCard';
 import { MinecraftButton } from '../components/MinecraftButton';
 import { addComment, escalateGrievance, isEscalated } from '../utils/mockStorage';
 
-const FACULTY_ASSIGNMENTS = {
-  'rucha.kulkarni': 'Infrastructure',
-  'amit.sharma': 'Academic',
-  'priya.mehta': 'Hostel',
-  'rajesh.patel': 'Library',
-  'sanjay.kumar': 'Transportation'
-};
-
 export const FacultyDashboard = () => {
-  const { user } = useAuth();
+  const { user, login } = useAuth();
   const [grievances, setGrievances] = useState([]);
   const [selectedGrievance, setSelectedGrievance] = useState(null);
   
   const [commentText, setCommentText] = useState('');
   const [escalationReason, setEscalationReason] = useState('');
-  
-  const facultyCategory = FACULTY_ASSIGNMENTS[user.username] || null;
+  const [categories, setCategories] = useState([]);
+
+  // Setup form state
+  const [setupData, setSetupData] = useState({
+    department: '',
+    collegeId: '',
+    phoneNumber: ''
+  });
+  const [setupError, setSetupError] = useState('');
 
   useEffect(() => {
-    loadGrievances();
-  }, []);
+    if (user.department && user.isApproved) {
+      loadGrievances();
+    }
+    if (!user.department) {
+      loadCategories();
+    }
+  }, [user.department, user.isApproved]);
+
+  const loadCategories = async () => {
+    try {
+      const data = await api.getCategories();
+      setCategories(data);
+      if (data.length > 0) setSetupData(prev => ({ ...prev, department: data[0].name }));
+    } catch (e) { console.error("Failed to load categories"); }
+  };
 
   const loadGrievances = async () => {
     try {
       const data = await api.getAllGrievances();
-      // Filter by category and sanitize names
       const filtered = data
-        .filter(g => g.categoryName === facultyCategory)
+        .filter(g => g.categoryName === user.department)
         .map(g => ({
           ...g,
           userName: '🎭 Anonymous Student',
@@ -42,6 +53,25 @@ export const FacultyDashboard = () => {
       setGrievances(filtered);
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const handleSetupSubmit = async (e) => {
+    e.preventDefault();
+    setSetupError('');
+    try {
+      await api.updateFacultyDetails(user.id, setupData);
+      
+      // Update local user state so we move to the next screen
+      const updatedUser = { 
+        ...user, 
+        department: setupData.department, 
+        collegeId: setupData.collegeId, 
+        phoneNumber: setupData.phoneNumber 
+      };
+      login(updatedUser);
+    } catch (err) {
+      setSetupError(err.message || 'Setup failed');
     }
   };
 
@@ -79,26 +109,83 @@ export const FacultyDashboard = () => {
     }
   };
 
-  if (!facultyCategory) {
+  // State 1: Needs Setup
+  if (!user.department) {
     return (
       <div>
         <Navbar />
-        <div className="mc-container">
-          <MinecraftCard isStone>
-            <h3>⚠️ Error</h3>
-            <p>Your username ({user.username}) isn't mapped to a category.</p>
+        <div className="mc-container flex items-center" style={{ minHeight: '80vh', justifyContent: 'center' }}>
+          <div style={{ width: '100%', maxWidth: '500px' }}>
+            <MinecraftCard>
+              <h3 className="text-center">📝 Faculty Setup</h3>
+              <p className="text-center mb-4">Please provide your details to complete registration.</p>
+              
+              {setupError && <div className="mc-badge badge-pending mb-4 w-full" style={{ display: 'block', backgroundColor: 'var(--mc-redstone)' }}>{setupError}</div>}
+              
+              <form onSubmit={handleSetupSubmit}>
+                <div style={{ marginBottom: '10px' }}>
+                  <label>Full Name</label>
+                  <input className="mc-input" value={user.fullName} disabled />
+                </div>
+                <div style={{ marginBottom: '10px' }}>
+                  <label>Email</label>
+                  <input className="mc-input" value={user.email} disabled />
+                </div>
+                <div style={{ marginBottom: '10px' }}>
+                  <label>Department / Category Preference</label>
+                  <select 
+                    className="mc-input" 
+                    value={setupData.department}
+                    onChange={e => setSetupData({...setupData, department: e.target.value})}
+                    required
+                  >
+                    {categories.length === 0 && <option value="">Loading categories...</option>}
+                    {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                  </select>
+                </div>
+                <div style={{ marginBottom: '10px' }}>
+                  <label>College ID</label>
+                  <input className="mc-input" placeholder="e.g. FAC-1234" value={setupData.collegeId} onChange={e => setSetupData({...setupData, collegeId: e.target.value})} required />
+                </div>
+                <div style={{ marginBottom: '10px' }}>
+                  <label>Phone Number</label>
+                  <input className="mc-input" placeholder="e.g. 9876543210" value={setupData.phoneNumber} onChange={e => setSetupData({...setupData, phoneNumber: e.target.value})} required />
+                </div>
+                <MinecraftButton type="submit" variant="primary" className="w-full mt-4" style={{ width: '100%' }}>
+                  Submit Details
+                </MinecraftButton>
+              </form>
+            </MinecraftCard>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // State 2: Pending Approval
+  if (user.department && !user.isApproved) {
+    return (
+      <div>
+        <Navbar />
+        <div className="mc-container flex items-center" style={{ minHeight: '80vh', justifyContent: 'center' }}>
+          <MinecraftCard>
+            <h3 className="text-center" style={{ color: 'var(--mc-gold)' }}>⏳ Pending Approval</h3>
+            <p className="text-center mt-4" style={{ fontSize: '18px' }}>
+              Thankyou for Submitting Your Request, administrator will assign your role at the earliest
+            </p>
           </MinecraftCard>
         </div>
       </div>
     );
   }
 
+  // State 3: Approved Dashboard
   return (
     <div>
       <Navbar />
       <div className="mc-container">
         <MinecraftCard>
-          <h3>🏗️ {facultyCategory.toUpperCase()} GRIEVANCES</h3>
+          <h3>🏗️ {user.department.toUpperCase()} GRIEVANCES</h3>
           <p>Showing anonymous grievances assigned to your department.</p>
           
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px', marginTop: '20px' }}>

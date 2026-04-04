@@ -35,6 +35,18 @@ public class user {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 
+    @Column(name = "is_approved")
+    private Boolean isApproved = true;
+
+    @Column(name = "department", length = 100)
+    private String department;
+
+    @Column(name = "college_id", length = 50)
+    private String collegeId;
+
+    @Column(name = "phone_number", length = 20)
+    private String phoneNumber;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();

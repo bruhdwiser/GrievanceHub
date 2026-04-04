@@ -117,12 +117,6 @@ public class JwtUtil {
         return false;
     }
 
-    /**
-     * Parse all claims from a JWT token.
-     *
-     * @param token JWT token string
-     * @return Claims object containing all token data
-     */
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(secretKey)

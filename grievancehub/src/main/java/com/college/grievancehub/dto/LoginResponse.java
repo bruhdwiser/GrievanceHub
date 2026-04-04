@@ -18,4 +18,6 @@ public class LoginResponse {
     private String role;
     private String message;
     private String token;
+    private String department;
+    private Boolean isApproved;
 }

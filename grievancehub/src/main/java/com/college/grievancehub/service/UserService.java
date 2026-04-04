@@ -4,10 +4,14 @@ import com.college.grievancehub.dto.LoginRequest;
 import com.college.grievancehub.dto.LoginResponse;
 import com.college.grievancehub.dto.RegisterRequest;
 import com.college.grievancehub.dto.RegisterResponse;
+import com.college.grievancehub.dto.FacultyDetailsRequest;
+import com.college.grievancehub.dto.FacultyContactDTO;
+import com.college.grievancehub.dto.FacultyApprovalRequest;
 import com.college.grievancehub.model.role;
 import com.college.grievancehub.model.user;
 import com.college.grievancehub.repository.role_repo;
 import com.college.grievancehub.repository.user_repo;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -61,6 +65,12 @@ public class UserService {
         newUser.setFullName(request.getFullName().trim());
         newUser.setRole(userRole);
 
+        if ("FACULTY".equalsIgnoreCase(userRole.getName())) {
+            newUser.setIsApproved(false);
+        } else {
+            newUser.setIsApproved(true);
+        }
+
         // Save to database
         user savedUser = userRepository.save(newUser);
 
@@ -101,7 +111,9 @@ public class UserService {
                 user.getEmail(),
                 user.getRole().getName(),
                 "Login successful",
-                null);
+                null,
+                user.getDepartment(),
+                user.getIsApproved());
     }
 
     /**
@@ -143,5 +155,37 @@ public class UserService {
      */
     public List<user> getAllUsers() {
         return userRepository.findAll();
+    }
+
+    public void updateFacultyDetails(Long userId, FacultyDetailsRequest request) {
+        user user = getUserById(userId);
+        if (!"FACULTY".equalsIgnoreCase(user.getRole().getName())) {
+            throw new RuntimeException("User is not a faculty member");
+        }
+        user.setDepartment(request.getDepartment());
+        user.setCollegeId(request.getCollegeId());
+        user.setPhoneNumber(request.getPhoneNumber());
+        userRepository.save(user);
+    }
+
+    public void approveFacultyAndAssignCategory(Long userId, FacultyApprovalRequest request) {
+        user user = getUserById(userId);
+        if (!"FACULTY".equalsIgnoreCase(user.getRole().getName())) {
+            throw new RuntimeException("User is not a faculty member");
+        }
+        user.setIsApproved(request.getIsApproved());
+        user.setDepartment(request.getDepartment());
+        userRepository.save(user);
+    }
+
+    public List<FacultyContactDTO> getFacultyContacts() {
+        return userRepository.findAll().stream()
+                .filter(u -> "FACULTY".equalsIgnoreCase(u.getRole().getName()) && Boolean.TRUE.equals(u.getIsApproved()))
+                .map(u -> new FacultyContactDTO(
+                        u.getFullName(),
+                        u.getEmail(),
+                        u.getDepartment(),
+                        u.getPhoneNumber()))
+                .collect(Collectors.toList());
     }
 }

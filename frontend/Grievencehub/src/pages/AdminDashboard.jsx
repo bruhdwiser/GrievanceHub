@@ -10,7 +10,12 @@ export const AdminDashboard = () => {
   const { user } = useAuth();
   const [grievances, setGrievances] = useState([]);
   const [escalations, setEscalations] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [categories, setCategories] = useState([]);
+  
   const [selectedGrievance, setSelectedGrievance] = useState(null);
+  const [selectedFaculty, setSelectedFaculty] = useState(null);
+  const [assignedCategory, setAssignedCategory] = useState('');
 
   useEffect(() => {
     loadData();
@@ -20,9 +25,33 @@ export const AdminDashboard = () => {
     try {
       const gData = await api.getAllGrievances();
       setGrievances(gData || []);
+      
+      const cData = await api.getCategories();
+      setCategories(cData || []);
+      
+      const uData = await api.getAllUsers();
+      setUsers(uData || []);
+      
       setEscalations(getEscalations() || []);
     } catch (e) {
       console.error(e);
+    }
+  };
+  
+  const handleApproveFaculty = async (e) => {
+    e.preventDefault();
+    if (!assignedCategory) return;
+    
+    try {
+      await api.approveFaculty(selectedFaculty.id, {
+        isApproved: true,
+        department: assignedCategory
+      });
+      alert('Faculty approved successfully!');
+      setSelectedFaculty(null);
+      loadData();
+    } catch (err) {
+      alert(err.message || 'Approval failed');
     }
   };
 
@@ -40,17 +69,45 @@ export const AdminDashboard = () => {
   const pending = grievances.filter(g => g.status === 'PENDING').length;
   const resolved = grievances.filter(g => g.status === 'RESOLVED').length;
 
-  // Simple category counts
   const categoryStats = grievances.reduce((acc, g) => {
     acc[g.categoryName] = (acc[g.categoryName] || 0) + 1;
     return acc;
   }, {});
+  
+  // Filter unapproved faculties. Depending on serialization it might be `u.role` string or `u.role.name`
+  const pendingFaculties = users.filter(u => {
+    const rName = typeof u.role === 'object' ? u.role?.name : u.role;
+    return rName === 'FACULTY' && !u.isApproved;
+  });
 
   return (
     <div>
       <Navbar />
       <div className="mc-container">
         
+        {/* Pending Faculty Section */}
+        {pendingFaculties.length > 0 && (
+          <MinecraftCard className="mb-4" style={{ borderColor: 'var(--mc-gold)' }}>
+            <h3 style={{ color: 'var(--mc-gold)' }}>👨‍🏫 PENDING FACULTY APPROVALS ({pendingFaculties.length})</h3>
+            <div className="flex" style={{ flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+              {pendingFaculties.map((f, i) => (
+                <div key={i} className="mc-card mc-card-stone" style={{ margin: 0, padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <h4 style={{ margin: '0 0 5px 0' }}>{f.fullName} ({f.username})</h4>
+                    <p style={{ margin: 0, fontSize: '12px' }}>Requested Department: <strong>{f.department || 'None'}</strong></p>
+                    <p style={{ margin: 0, fontSize: '12px' }}>College ID: {f.collegeId} | Phone: {f.phoneNumber}</p>
+                    <p style={{ margin: 0, fontSize: '12px' }}>Email: {f.email}</p>
+                  </div>
+                  <MinecraftButton variant="primary" onClick={() => {
+                    setSelectedFaculty(f);
+                    setAssignedCategory(f.department || (categories.length > 0 ? categories[0].name : ''));
+                  }}>Review & Approve</MinecraftButton>
+                </div>
+              ))}
+            </div>
+          </MinecraftCard>
+        )}
+
         {/* Analytics Section */}
         <MinecraftCard isStone className="mb-4">
           <h3>📊 ANALYTICS DASHBOARD (Admin Only)</h3>
@@ -152,7 +209,7 @@ export const AdminDashboard = () => {
           </table>
         </MinecraftCard>
 
-        {/* Manage Modal */}
+        {/* Manage Grievance Modal */}
         {selectedGrievance && (
           <div className="modal-backdrop" onClick={() => setSelectedGrievance(null)}>
             <div className="modal-content" onClick={e => e.stopPropagation()}>
@@ -173,6 +230,36 @@ export const AdminDashboard = () => {
                   <MinecraftButton variant="primary" onClick={() => alert('Demo: Status Overriden')}>Override Status</MinecraftButton>
                   <MinecraftButton variant="danger" onClick={() => alert('Demo: Grievance Reassigned')}>Reassign to other Faculty</MinecraftButton>
                 </div>
+              </MinecraftCard>
+            </div>
+          </div>
+        )}
+        
+        {/* Approve Faculty Modal */}
+        {selectedFaculty && (
+          <div className="modal-backdrop" onClick={() => setSelectedFaculty(null)}>
+            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px', margin: '0 auto' }}>
+              <MinecraftCard>
+                <div className="flex justify-between items-center mb-4">
+                  <h3>Approve Faculty</h3>
+                  <MinecraftButton variant="danger" onClick={() => setSelectedFaculty(null)}>❌</MinecraftButton>
+                </div>
+                
+                <p>Assign category to <strong>{selectedFaculty.fullName}</strong>:</p>
+                
+                <form onSubmit={handleApproveFaculty}>
+                  <select 
+                    className="mc-input w-full mb-4" 
+                    value={assignedCategory}
+                    onChange={e => setAssignedCategory(e.target.value)}
+                    required
+                  >
+                    <option value="">-- Select Category --</option>
+                    {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                  </select>
+                  
+                  <MinecraftButton type="submit" variant="primary" className="w-full">✔️ CONFIRM APPROVAL</MinecraftButton>
+                </form>
               </MinecraftCard>
             </div>
           </div>
