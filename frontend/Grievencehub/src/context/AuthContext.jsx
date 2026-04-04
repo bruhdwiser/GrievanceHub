@@ -31,7 +31,7 @@ export const AuthProvider = ({ children }) => {
     localStorage.removeItem('mc_user');
   };
 
-  if (loading) return <div className="mc-container text-center"><h2 className="animate-blocky-pulse">Loading...</h2></div>;
+  if (loading) return <div className="container center"><h2 className="section-title">Loading...</h2></div>;
 
   return (
     <AuthContext.Provider value={{ user, login, logout }}>

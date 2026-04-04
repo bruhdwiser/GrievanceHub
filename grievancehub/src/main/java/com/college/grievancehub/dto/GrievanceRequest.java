@@ -29,4 +29,7 @@ public class GrievanceRequest {
     
     /** Whether this is an anonymous submission */
     private Boolean isAnonymous = false;
+
+        /** Optional user-provided priority (LOW, MEDIUM, HIGH) */
+        private String priority;
 }

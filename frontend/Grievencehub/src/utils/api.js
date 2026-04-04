@@ -83,6 +83,26 @@ export const api = {
       body: JSON.stringify({ newStatus, updatedBy, remarks })
     }).then(handleResponse),
 
+  updatePriority: (id, priority, updatedBy, remarks) =>
+    fetch(`${API_BASE}/grievances/${id}/priority`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify({ priority, updatedBy, remarks })
+    }).then(handleResponse),
+
+  reassignFaculty: (id, facultyUserId, updatedBy, remarks) =>
+    fetch(`${API_BASE}/grievances/${id}/assign`, {
+      method: 'PUT',
+      headers: getHeaders(),
+      body: JSON.stringify({ facultyUserId, updatedBy, remarks })
+    }).then(handleResponse),
+
+  deleteGrievance: (id) =>
+    fetch(`${API_BASE}/grievances/${id}`, {
+      method: 'DELETE',
+      headers: getHeaders()
+    }).then(handleResponse),
+
   getAllUsers: () =>
     fetch(`${API_BASE}/auth/users`, { headers: getHeaders() })
       .then(handleResponse),

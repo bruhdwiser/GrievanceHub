@@ -1,7 +1,9 @@
 package com.college.grievancehub.service;
 
+import com.college.grievancehub.dto.AssignFacultyRequest;
 import com.college.grievancehub.dto.GrievanceRequest;
 import com.college.grievancehub.dto.GrievanceResponse;
+import com.college.grievancehub.dto.PriorityUpdateRequest;
 import com.college.grievancehub.dto.StatusUpdateRequest;
 import com.college.grievancehub.model.categories;
 import com.college.grievancehub.model.grievance;
@@ -73,11 +75,15 @@ public class GrievanceService {
         g.setStatus("PENDING");
         g.setIsAnonymous(anonymous);
 
+        if (request.getPriority() != null && !request.getPriority().isBlank()) {
+            g.setPriority(normalizePriority(request.getPriority()));
+        }
+
         // Generate unique tracking token
         g.setTrackingToken(generateTrackingToken());
         
         // Auto-route: determines priority, department, assignee, and SLA deadline
-        routingService.routeGrievance(g);
+        routingService.routeGrievance(g, request.getPriority() != null && !request.getPriority().isBlank());
         
         return grievanceRepository.save(g);
     }
@@ -172,6 +178,52 @@ public class GrievanceService {
     }
 
     /**
+     * Update grievance priority and recompute SLA due date.
+     */
+    @Transactional
+    public grievance updatePriority(Long id, PriorityUpdateRequest request) {
+        grievance g = grievanceRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Grievance not found with id: " + id));
+
+        user updatedBy = userRepository.findById(request.getUpdatedBy())
+            .orElseThrow(() -> new RuntimeException("User not found with id: " + request.getUpdatedBy()));
+
+        String priority = normalizePriority(request.getPriority());
+        g.setPriority(priority);
+        g.setDueDate(routingService.calculateDueDate(priority));
+
+        return grievanceRepository.save(g);
+    }
+
+    /**
+     * Reassign grievance to a faculty user.
+     */
+    @Transactional
+    public grievance reassignFaculty(Long id, AssignFacultyRequest request) {
+        grievance g = grievanceRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Grievance not found with id: " + id));
+
+        user updatedBy = userRepository.findById(request.getUpdatedBy())
+            .orElseThrow(() -> new RuntimeException("User not found with id: " + request.getUpdatedBy()));
+
+        user faculty = userRepository.findById(request.getFacultyUserId())
+            .orElseThrow(() -> new RuntimeException("Faculty not found with id: " + request.getFacultyUserId()));
+
+        g.setAssignedTo(faculty);
+        return grievanceRepository.save(g);
+    }
+
+    /**
+     * Delete a grievance (admin action).
+     */
+    @Transactional
+    public void deleteGrievance(Long id) {
+        grievance g = grievanceRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Grievance not found with id: " + id));
+        grievanceRepository.delete(g);
+    }
+
+    /**
      * Get status history (audit trail) for a grievance.
      */
     public List<status_log> getStatusHistory(Long grievanceId) {
@@ -192,6 +244,14 @@ public class GrievanceService {
             token = String.format("GH-%s-%05d", year, count);
         }
         return token;
+    }
+
+    private String normalizePriority(String priority) {
+        String value = priority.toUpperCase();
+        if (!value.equals("LOW") && !value.equals("MEDIUM") && !value.equals("HIGH")) {
+            throw new RuntimeException("Invalid priority: " + priority);
+        }
+        return value;
     }
     
     /**

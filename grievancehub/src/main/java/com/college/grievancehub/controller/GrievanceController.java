@@ -1,7 +1,9 @@
 package com.college.grievancehub.controller;
 
+import com.college.grievancehub.dto.AssignFacultyRequest;
 import com.college.grievancehub.dto.GrievanceRequest;
 import com.college.grievancehub.dto.GrievanceResponse;
+import com.college.grievancehub.dto.PriorityUpdateRequest;
 import com.college.grievancehub.dto.StatusUpdateRequest;
 import com.college.grievancehub.model.grievance;
 import com.college.grievancehub.model.status_log;
@@ -162,6 +164,58 @@ public class GrievanceController {
         try {
             grievance updated = grievanceService.updateGrievanceStatus(id, request);
             return ResponseEntity.ok(updated);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    /**
+     * Update grievance priority.
+     * PUT /api/grievances/{id}/priority
+     */
+    @PutMapping("/{id}/priority")
+    public ResponseEntity<?> updatePriority(
+        @PathVariable Long id,
+        @Valid @RequestBody PriorityUpdateRequest request) {
+        try {
+            grievance updated = grievanceService.updatePriority(id, request);
+            return ResponseEntity.ok(updated);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    /**
+     * Reassign grievance to a faculty user.
+     * PUT /api/grievances/{id}/assign
+     */
+    @PutMapping("/{id}/assign")
+    public ResponseEntity<?> reassignFaculty(
+        @PathVariable Long id,
+        @Valid @RequestBody AssignFacultyRequest request) {
+        try {
+            grievance updated = grievanceService.reassignFaculty(id, request);
+            return ResponseEntity.ok(updated);
+        } catch (RuntimeException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        }
+    }
+
+    /**
+     * Delete a grievance (admin action).
+     * DELETE /api/grievances/{id}
+     */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteGrievance(@PathVariable Long id) {
+        try {
+            grievanceService.deleteGrievance(id);
+            return ResponseEntity.noContent().build();
         } catch (RuntimeException e) {
             Map<String, String> error = new HashMap<>();
             error.put("error", e.getMessage());

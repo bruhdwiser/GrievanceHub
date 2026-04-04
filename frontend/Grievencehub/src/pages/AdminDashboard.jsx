@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
-import { MinecraftCard } from '../components/MinecraftCard';
-import { MinecraftButton } from '../components/MinecraftButton';
+import { LiquidCard } from '../components/LiquidCard';
+import { LiquidButton } from '../components/LiquidButton';
 import { getEscalations } from '../utils/mockStorage';
 
 export const AdminDashboard = () => {
@@ -12,36 +12,49 @@ export const AdminDashboard = () => {
   const [escalations, setEscalations] = useState([]);
   const [users, setUsers] = useState([]);
   const [categories, setCategories] = useState([]);
-  
+
   const [selectedGrievance, setSelectedGrievance] = useState(null);
   const [selectedFaculty, setSelectedFaculty] = useState(null);
   const [assignedCategory, setAssignedCategory] = useState('');
+  const [priorityDraft, setPriorityDraft] = useState('LOW');
+  const [statusDraft, setStatusDraft] = useState('PENDING');
+  const [reassignFacultyId, setReassignFacultyId] = useState('');
 
   useEffect(() => {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (selectedGrievance?.priority) {
+      setPriorityDraft(selectedGrievance.priority);
+    }
+    if (selectedGrievance?.status) {
+      setStatusDraft(selectedGrievance.status);
+    }
+    setReassignFacultyId('');
+  }, [selectedGrievance]);
+
   const loadData = async () => {
     try {
       const gData = await api.getAllGrievances();
       setGrievances(gData || []);
-      
+
       const cData = await api.getCategories();
       setCategories(cData || []);
-      
+
       const uData = await api.getAllUsers();
       setUsers(uData || []);
-      
+
       setEscalations(getEscalations() || []);
     } catch (e) {
       console.error(e);
     }
   };
-  
+
   const handleApproveFaculty = async (e) => {
     e.preventDefault();
     if (!assignedCategory) return;
-    
+
     try {
       await api.approveFaculty(selectedFaculty.id, {
         isApproved: true,
@@ -57,210 +70,373 @@ export const AdminDashboard = () => {
 
   const getStatusBadgeClass = (status) => {
     switch (status) {
-      case 'PENDING': return 'badge-pending';
-      case 'IN_PROGRESS': return 'badge-in-progress';
-      case 'RESOLVED': return 'badge-resolved';
-      case 'CLOSED': return 'badge-closed';
-      default: return 'badge-pending';
+      case 'PENDING':
+        return 'status-pill status-pending';
+      case 'IN_PROGRESS':
+        return 'status-pill status-progress';
+      case 'RESOLVED':
+        return 'status-pill status-resolved';
+      case 'CLOSED':
+        return 'status-pill status-closed';
+      default:
+        return 'status-pill status-pending';
+    }
+  };
+
+  const handleOverrideStatus = async (nextStatus) => {
+    if (!selectedGrievance) return;
+    const statusValue = nextStatus || statusDraft;
+    try {
+      await api.updateStatus(
+        selectedGrievance.id,
+        statusValue,
+        user.id,
+        'Admin override'
+      );
+      await loadData();
+      setSelectedGrievance((prev) => prev ? { ...prev, status: statusValue } : prev);
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  const handleUpdatePriority = async () => {
+    if (!selectedGrievance) return;
+    try {
+      await api.updatePriority(
+        selectedGrievance.id,
+        priorityDraft,
+        user.id,
+        'Priority updated by admin'
+      );
+      await loadData();
+      setSelectedGrievance((prev) => prev ? { ...prev, priority: priorityDraft } : prev);
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  const handleReassignFaculty = async () => {
+    if (!selectedGrievance || !reassignFacultyId) return;
+    try {
+      await api.reassignFaculty(
+        selectedGrievance.id,
+        Number(reassignFacultyId),
+        user.id,
+        'Admin reassigned faculty'
+      );
+      await loadData();
+      setSelectedGrievance((prev) => prev);
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
+  const handleDeleteGrievance = async () => {
+    if (!selectedGrievance) return;
+    if (!window.confirm('Delete this grievance permanently?')) return;
+    try {
+      await api.deleteGrievance(selectedGrievance.id);
+      setSelectedGrievance(null);
+      setGrievances((prev) => prev.filter((g) => g.id !== selectedGrievance.id));
+      setEscalations((prev) => prev.filter((e) => e.grievanceId !== selectedGrievance.id));
+    } catch (e) {
+      alert(e.message);
     }
   };
 
   const total = grievances.length;
-  const pending = grievances.filter(g => g.status === 'PENDING').length;
-  const resolved = grievances.filter(g => g.status === 'RESOLVED').length;
+  const pending = grievances.filter((g) => g.status === 'PENDING').length;
+  const resolved = grievances.filter((g) => g.status === 'RESOLVED').length;
 
   const categoryStats = grievances.reduce((acc, g) => {
     acc[g.categoryName] = (acc[g.categoryName] || 0) + 1;
     return acc;
   }, {});
-  
-  // Filter unapproved faculties. Depending on serialization it might be `u.role` string or `u.role.name`
-  const pendingFaculties = users.filter(u => {
+
+  const pendingFaculties = users.filter((u) => {
     const rName = typeof u.role === 'object' ? u.role?.name : u.role;
     return rName === 'FACULTY' && !u.isApproved;
   });
 
   return (
-    <div>
+    <div className="page">
       <Navbar />
-      <div className="mc-container">
-        
-        {/* Pending Faculty Section */}
+      <div className="container stack-lg">
         {pendingFaculties.length > 0 && (
-          <MinecraftCard className="mb-4" style={{ borderColor: 'var(--mc-gold)' }}>
-            <h3 style={{ color: 'var(--mc-gold)' }}>👨‍🏫 PENDING FACULTY APPROVALS ({pendingFaculties.length})</h3>
-            <div className="flex" style={{ flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+          <LiquidCard>
+            <div className="section-header">
+              <div>
+                <h2 className="section-title">Pending faculty approvals</h2>
+                <p className="muted">Review new faculty access requests.</p>
+              </div>
+              <span className="status-pill status-warning">{pendingFaculties.length} pending</span>
+            </div>
+            <div className="stack">
               {pendingFaculties.map((f, i) => (
-                <div key={i} className="mc-card mc-card-stone" style={{ margin: 0, padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div key={i} className="liquid-card liquid-card-soft row-between">
                   <div>
-                    <h4 style={{ margin: '0 0 5px 0' }}>{f.fullName} ({f.username})</h4>
-                    <p style={{ margin: 0, fontSize: '12px' }}>Requested Department: <strong>{f.department || 'None'}</strong></p>
-                    <p style={{ margin: 0, fontSize: '12px' }}>College ID: {f.collegeId} | Phone: {f.phoneNumber}</p>
-                    <p style={{ margin: 0, fontSize: '12px' }}>Email: {f.email}</p>
+                    <h4 className="card-title">{f.fullName} ({f.username})</h4>
+                    <p className="muted">Requested department: {f.department || 'None'}</p>
+                    <p className="muted">College ID: {f.collegeId} | Phone: {f.phoneNumber}</p>
+                    <p className="muted">Email: {f.email}</p>
                   </div>
-                  <MinecraftButton variant="primary" onClick={() => {
-                    setSelectedFaculty(f);
-                    setAssignedCategory(f.department || (categories.length > 0 ? categories[0].name : ''));
-                  }}>Review & Approve</MinecraftButton>
+                  <LiquidButton
+                    variant="primary"
+                    onClick={() => {
+                      setSelectedFaculty(f);
+                      setAssignedCategory(f.department || (categories.length > 0 ? categories[0].name : ''));
+                    }}
+                  >
+                    Review & approve
+                  </LiquidButton>
                 </div>
               ))}
             </div>
-          </MinecraftCard>
+          </LiquidCard>
         )}
 
-        {/* Analytics Section */}
-        <MinecraftCard isStone className="mb-4">
-          <h3>📊 ANALYTICS DASHBOARD (Admin Only)</h3>
-          <div className="flex" style={{ gap: '20px', marginBottom: '20px' }}>
-            <div className="mc-card text-center" style={{ flex: 1, margin: 0, padding: '10px' }}>
-              <h4>Total</h4>
-              <p style={{ fontSize: '2rem', margin: 0 }}>{total}</p>
-              <span>📚</span>
-            </div>
-            <div className="mc-card text-center" style={{ flex: 1, margin: 0, padding: '10px' }}>
-              <h4>Pending</h4>
-              <p style={{ fontSize: '2rem', margin: 0 }}>{pending}</p>
-              <span>⏳</span>
-            </div>
-            <div className="mc-card text-center" style={{ flex: 1, margin: 0, padding: '10px' }}>
-              <h4>Resolved</h4>
-              <p style={{ fontSize: '2rem', margin: 0 }}>{resolved}</p>
-              <span>✅</span>
+        <LiquidCard>
+          <div className="section-header">
+            <div>
+              <h2 className="section-title">Operational analytics</h2>
+              <p className="muted">Snapshot of grievance performance.</p>
             </div>
           </div>
-          
-          <div style={{ backgroundColor: '#000', color: '#fff', padding: '10px', fontFamily: 'monospace' }}>
-            <p>BY CATEGORY:</p>
-            {Object.keys(categoryStats).map(cat => {
+          <div className="stats-grid">
+            <div className="stat-card">
+              <p className="muted">Total</p>
+              <h3>{total}</h3>
+            </div>
+            <div className="stat-card">
+              <p className="muted">Pending</p>
+              <h3>{pending}</h3>
+            </div>
+            <div className="stat-card">
+              <p className="muted">Resolved</p>
+              <h3>{resolved}</h3>
+            </div>
+          </div>
+
+          <div className="panel">
+            <p className="panel-title">By category</p>
+            {Object.keys(categoryStats).map((cat) => {
               const num = categoryStats[cat];
               const pct = total > 0 ? Math.round((num / total) * 100) : 0;
-              const blocks = '█'.repeat(Math.floor(pct / 10)) + '░'.repeat(10 - Math.floor(pct / 10));
               return (
-                <div key={cat} style={{ display: 'flex', justifyContent: 'space-between', width: '300px' }}>
-                  <span>{cat}:</span>
-                  <span>{blocks} {pct}% ({num})</span>
+                <div key={cat} className="progress-row">
+                  <span>{cat}</span>
+                  <div className="progress-track">
+                    <div className="progress-bar" style={{ width: `${pct}%` }} />
+                  </div>
+                  <span className="mono">{pct}%</span>
                 </div>
               );
             })}
           </div>
-        </MinecraftCard>
+        </LiquidCard>
 
-        {/* Escalations Section */}
         {escalations.length > 0 && (
-          <MinecraftCard className="mb-4" style={{ borderColor: 'var(--mc-redstone)' }}>
-            <h3 style={{ color: 'var(--mc-redstone)' }}>🚨 ESCALATED ISSUES</h3>
-            <div className="flex" style={{ flexDirection: 'column', gap: '10px' }}>
+          <LiquidCard>
+            <div className="section-header">
+              <div>
+                <h2 className="section-title">Escalated issues</h2>
+                <p className="muted">Items requiring immediate admin review.</p>
+              </div>
+            </div>
+            <div className="stack">
               {escalations.map((esc, i) => {
-                const g = grievances.find(x => x.id === esc.grievanceId);
+                const g = grievances.find((x) => x.id === esc.grievanceId);
                 return (
-                  <div key={i} className="mc-card mc-card-stone" style={{ margin: 0, padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div key={i} className="liquid-card liquid-card-soft row-between">
                     <div>
-                      <h4 style={{ margin: '0 0 5px 0' }}>#{esc.grievanceId} Escalated by {esc.facultyName}</h4>
-                      <p style={{ margin: 0, fontSize: '12px' }}>Reason: {esc.reason}</p>
-                      {g && <p style={{ margin: 0, fontSize: '12px', color: 'var(--mc-diamond)' }}>Student: {g.userName} ({g.userEmail})</p>}
+                      <h4 className="card-title">#{esc.grievanceId} escalated by {esc.facultyName}</h4>
+                      <p className="muted">Reason: {esc.reason}</p>
+                      {g && <p className="muted">Student: {g.userName} ({g.userEmail})</p>}
                     </div>
-                    {g && <MinecraftButton variant="danger" onClick={() => setSelectedGrievance(g)}>👁️ View Details</MinecraftButton>}
+                    {g && (
+                      <LiquidButton variant="danger" onClick={() => setSelectedGrievance(g)}>
+                        View details
+                      </LiquidButton>
+                    )}
                   </div>
                 );
               })}
             </div>
-          </MinecraftCard>
+          </LiquidCard>
         )}
 
-        {/* All Grievances Section */}
-        <MinecraftCard>
-          <h3>📋 ALL GRIEVANCES (De-anonymized)</h3>
-          
-          <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '20px' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#000', color: '#fff' }}>
-                <th style={{ padding: '10px', border: '2px solid #555' }}>ID</th>
-                <th style={{ padding: '10px', border: '2px solid #555' }}>Title</th>
-                <th style={{ padding: '10px', border: '2px solid #555' }}>Student Info</th>
-                <th style={{ padding: '10px', border: '2px solid #555' }}>Category</th>
-                <th style={{ padding: '10px', border: '2px solid #555' }}>Status</th>
-                <th style={{ padding: '10px', border: '2px solid #555' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {grievances.map(g => (
-                <tr key={g.id} style={{ backgroundColor: 'rgba(0,0,0,0.5)', color: '#fff' }}>
-                  <td style={{ padding: '10px', border: '2px solid #555', textAlign: 'center' }}>{g.id}</td>
-                  <td style={{ padding: '10px', border: '2px solid #555' }}>{g.title}</td>
-                  <td style={{ padding: '10px', border: '2px solid #555' }}>
-                    <strong>{g.userName}</strong><br/>
-                    <span style={{ fontSize: '10px', color: 'var(--mc-gold)' }}>{g.userEmail}</span>
-                  </td>
-                  <td style={{ padding: '10px', border: '2px solid #555', textAlign: 'center' }}>{g.categoryName}</td>
-                  <td style={{ padding: '10px', border: '2px solid #555', textAlign: 'center' }}>
-                    <span className={`mc-badge ${getStatusBadgeClass(g.status)}`}>{g.status}</span>
-                  </td>
-                  <td style={{ padding: '10px', border: '2px solid #555', textAlign: 'center' }}>
-                    <MinecraftButton onClick={() => setSelectedGrievance(g)}>Manage</MinecraftButton>
-                  </td>
-                </tr>
-              ))}
-              {grievances.length === 0 && (
-                <tr>
-                  <td colSpan="6" style={{ padding: '10px', textAlign: 'center' }}>No grievances found.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </MinecraftCard>
+        <LiquidCard>
+          <div className="section-header">
+            <div>
+              <h2 className="section-title">All grievances</h2>
+              <p className="muted">De-anonymized records for admin oversight.</p>
+            </div>
+          </div>
 
-        {/* Manage Grievance Modal */}
+          <div className="table">
+            <div className="table-row table-header">
+              <span>ID</span>
+              <span>Title</span>
+              <span>Student</span>
+              <span>Category</span>
+              <span>Status</span>
+              <span>Actions</span>
+            </div>
+            {grievances.map((g) => (
+              <div key={g.id} className="table-row">
+                <span className="mono">{g.id}</span>
+                <span>{g.title}</span>
+                <span>
+                  <strong>{g.userName}</strong>
+                  <span className="muted">{g.userEmail}</span>
+                </span>
+                <span>{g.categoryName}</span>
+                <span className={getStatusBadgeClass(g.status)}>{g.status}</span>
+                <span>
+                  <LiquidButton onClick={() => setSelectedGrievance(g)}>Manage</LiquidButton>
+                </span>
+              </div>
+            ))}
+            {grievances.length === 0 && <p className="muted">No grievances found.</p>}
+          </div>
+        </LiquidCard>
+
         {selectedGrievance && (
           <div className="modal-backdrop" onClick={() => setSelectedGrievance(null)}>
-            <div className="modal-content" onClick={e => e.stopPropagation()}>
-              <MinecraftCard>
-                <div className="flex justify-between items-center mb-4">
-                  <h3>Admin Override: #{selectedGrievance.id}</h3>
-                  <MinecraftButton variant="danger" onClick={() => setSelectedGrievance(null)}>❌</MinecraftButton>
-                </div>
-                
-                <div className="p-4 mb-4" style={{ backgroundColor: '#000', color: '#fff', fontSize: '12px', border: '4px solid #555' }}>
-                  <p><strong>Title:</strong> {selectedGrievance.title}</p>
-                  <p><strong>Description:</strong> {selectedGrievance.description}</p>
-                  <p style={{ color: 'var(--mc-diamond)' }}><strong>Real Student Identity:</strong> {selectedGrievance.userName} ({selectedGrievance.userEmail})</p>
-                  <p><strong>Category:</strong> {selectedGrievance.categoryName}</p>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <LiquidCard>
+                <div className="modal-header">
+                  <div>
+                    <p className="eyebrow">Admin override</p>
+                    <h3 className="section-title">#{selectedGrievance.id}</h3>
+                  </div>
+                  <LiquidButton variant="danger" onClick={() => setSelectedGrievance(null)}>
+                    Close
+                  </LiquidButton>
                 </div>
 
-                <div className="flex" style={{ gap: '10px' }}>
-                  <MinecraftButton variant="primary" onClick={() => alert('Demo: Status Overriden')}>Override Status</MinecraftButton>
-                  <MinecraftButton variant="danger" onClick={() => alert('Demo: Grievance Reassigned')}>Reassign to other Faculty</MinecraftButton>
+                <div className="panel">
+                  <p><strong>Title:</strong> {selectedGrievance.title}</p>
+                  <p><strong>Description:</strong> {selectedGrievance.description}</p>
+                  <p><strong>Student:</strong> {selectedGrievance.userName} ({selectedGrievance.userEmail})</p>
+                  <p><strong>Category:</strong> {selectedGrievance.categoryName}</p>
+                  <p><strong>Priority:</strong> {selectedGrievance.priority}</p>
+                  <p><strong>Status:</strong> {selectedGrievance.status}</p>
                 </div>
-              </MinecraftCard>
+
+                <div className="panel-actions">
+                  <h4 className="panel-title">Override status</h4>
+                  <div className="form-row">
+                    <select
+                      className="liquid-input"
+                      value={statusDraft}
+                      onChange={(e) => setStatusDraft(e.target.value)}
+                    >
+                      <option value="PENDING">Pending</option>
+                      <option value="IN_PROGRESS">In progress</option>
+                      <option value="RESOLVED">Resolved</option>
+                      <option value="CLOSED">Closed</option>
+                    </select>
+                    <LiquidButton variant="primary" onClick={handleOverrideStatus}>
+                      Save status
+                    </LiquidButton>
+                  </div>
+                </div>
+
+                <div className="panel-actions">
+                  <h4 className="panel-title">Update priority</h4>
+                  <div className="form-row">
+                    <select
+                      className="liquid-input"
+                      value={priorityDraft}
+                      onChange={(e) => setPriorityDraft(e.target.value)}
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                    </select>
+                    <LiquidButton variant="primary" onClick={handleUpdatePriority}>
+                      Save priority
+                    </LiquidButton>
+                  </div>
+                </div>
+
+                <div className="panel-actions">
+                  <h4 className="panel-title">Reassign faculty</h4>
+                  <div className="form-row">
+                    <select
+                      className="liquid-input"
+                      value={reassignFacultyId}
+                      onChange={(e) => setReassignFacultyId(e.target.value)}
+                    >
+                      <option value="">Select faculty</option>
+                      {users
+                        .filter((u) => {
+                          const rName = typeof u.role === 'object' ? u.role?.name : u.role;
+                          return rName === 'FACULTY' && u.isApproved;
+                        })
+                        .map((f) => (
+                          <option key={f.id} value={f.id}>
+                            {f.fullName} ({f.username})
+                          </option>
+                        ))}
+                    </select>
+                    <LiquidButton variant="primary" onClick={handleReassignFaculty}>
+                      Reassign
+                    </LiquidButton>
+                  </div>
+                </div>
+
+                <div className="panel-actions">
+                  <h4 className="panel-title">Close or delete</h4>
+                  <div className="button-row">
+                    <LiquidButton variant="primary" onClick={() => handleOverrideStatus('CLOSED')}>
+                      Close grievance
+                    </LiquidButton>
+                    <LiquidButton variant="danger" onClick={handleDeleteGrievance}>
+                      Delete grievance
+                    </LiquidButton>
+                  </div>
+                </div>
+              </LiquidCard>
             </div>
           </div>
         )}
-        
-        {/* Approve Faculty Modal */}
+
         {selectedFaculty && (
           <div className="modal-backdrop" onClick={() => setSelectedFaculty(null)}>
-            <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px', margin: '0 auto' }}>
-              <MinecraftCard>
-                <div className="flex justify-between items-center mb-4">
-                  <h3>Approve Faculty</h3>
-                  <MinecraftButton variant="danger" onClick={() => setSelectedFaculty(null)}>❌</MinecraftButton>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <LiquidCard>
+                <div className="modal-header">
+                  <div>
+                    <p className="eyebrow">Faculty approval</p>
+                    <h3 className="section-title">Approve {selectedFaculty.fullName}</h3>
+                  </div>
+                  <LiquidButton variant="danger" onClick={() => setSelectedFaculty(null)}>
+                    Close
+                  </LiquidButton>
                 </div>
-                
-                <p>Assign category to <strong>{selectedFaculty.fullName}</strong>:</p>
-                
-                <form onSubmit={handleApproveFaculty}>
-                  <select 
-                    className="mc-input w-full mb-4" 
+
+                <form onSubmit={handleApproveFaculty} className="form-stack">
+                  <select
+                    className="liquid-input"
                     value={assignedCategory}
-                    onChange={e => setAssignedCategory(e.target.value)}
+                    onChange={(e) => setAssignedCategory(e.target.value)}
                     required
                   >
-                    <option value="">-- Select Category --</option>
-                    {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                    <option value="">Select category</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
                   </select>
-                  
-                  <MinecraftButton type="submit" variant="primary" className="w-full">✔️ CONFIRM APPROVAL</MinecraftButton>
+                  <LiquidButton type="submit" variant="primary" className="full-width">
+                    Confirm approval
+                  </LiquidButton>
                 </form>
-              </MinecraftCard>
+              </LiquidCard>
             </div>
           </div>
         )}

@@ -98,9 +98,25 @@ public class RoutingService {
      * @param g the grievance (must have category set)
      */
     public void routeGrievance(grievance g) {
-        // 1. Determine priority
-        String priority = determinePriority(g);
-        g.setPriority(priority);
+        routeGrievance(g, false);
+    }
+
+    /**
+     * Auto-route a grievance, optionally preserving an already-set priority.
+     *
+     * @param g the grievance (must have category set)
+     * @param preservePriority when true, uses g.getPriority() if set
+     */
+    public void routeGrievance(grievance g, boolean preservePriority) {
+        // 1. Determine priority unless explicitly preserved
+        String priority;
+        if (preservePriority && g.getPriority() != null && !g.getPriority().isBlank()) {
+            priority = g.getPriority().toUpperCase();
+            g.setPriority(priority);
+        } else {
+            priority = determinePriority(g);
+            g.setPriority(priority);
+        }
 
         // 2. Route to department based on category
         categories category = g.getCategory();

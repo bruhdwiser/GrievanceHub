@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { AuthPage } from './pages/AuthPage';
+import { HomePage } from './pages/HomePage';
 import { StudentDashboard } from './pages/StudentDashboard';
 import { FacultyDashboard } from './pages/FacultyDashboard';
 import { AdminDashboard } from './pages/AdminDashboard';
@@ -30,8 +31,21 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route 
-          path="/" 
+        <Route
+          path="/"
+          element={
+            !user ? <HomePage /> : (
+              <Navigate to={
+                (typeof user.role === 'object' ? user.role.name : user.role) === 'STUDENT' ? '/student' :
+                (typeof user.role === 'object' ? user.role.name : user.role) === 'FACULTY' ? '/faculty' :
+                '/admin'
+              } />
+            )
+          }
+        />
+
+        <Route
+          path="/auth"
           element={
             !user ? <AuthPage /> : (
               <Navigate to={
@@ -40,7 +54,7 @@ function App() {
                 '/admin'
               } />
             )
-          } 
+          }
         />
         
         <Route 

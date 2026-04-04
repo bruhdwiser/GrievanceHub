@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
-import { MinecraftCard } from '../components/MinecraftCard';
-import { MinecraftButton } from '../components/MinecraftButton';
+import { LiquidCard } from '../components/LiquidCard';
+import { LiquidButton } from '../components/LiquidButton';
 import { getComments } from '../utils/mockStorage';
 
 export const StudentDashboard = () => {
@@ -14,6 +14,7 @@ export const StudentDashboard = () => {
   const [formData, setFormData] = useState({ title: '', description: '', categoryId: '', priority: 'LOW' });
   const [loading, setLoading] = useState(false);
   const [selectedGrievance, setSelectedGrievance] = useState(null);
+  const [priorityDraft, setPriorityDraft] = useState('LOW');
 
   useEffect(() => {
     loadCategories();
@@ -26,7 +27,7 @@ export const StudentDashboard = () => {
       const data = await api.getFacultyContacts();
       setFaculties(data || []);
     } catch (e) {
-      console.error("Failed to load faculties");
+      console.error('Failed to load faculties');
     }
   };
 
@@ -34,7 +35,7 @@ export const StudentDashboard = () => {
     try {
       const data = await api.getCategories();
       setCategories(data);
-      if (data.length > 0) setFormData(f => ({ ...f, categoryId: data[0].id }));
+      if (data.length > 0) setFormData((f) => ({ ...f, categoryId: data[0].id }));
     } catch (e) {
       console.error(e);
     }
@@ -48,6 +49,12 @@ export const StudentDashboard = () => {
       console.error(e);
     }
   };
+
+  useEffect(() => {
+    if (selectedGrievance?.priority) {
+      setPriorityDraft(selectedGrievance.priority);
+    }
+  }, [selectedGrievance]);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -67,132 +74,196 @@ export const StudentDashboard = () => {
 
   const getStatusBadgeClass = (status) => {
     switch (status) {
-      case 'PENDING': return 'badge-pending';
-      case 'IN_PROGRESS': return 'badge-in-progress';
-      case 'RESOLVED': return 'badge-resolved';
-      case 'CLOSED': return 'badge-closed';
-      default: return 'badge-pending';
+      case 'PENDING':
+        return 'status-pill status-pending';
+      case 'IN_PROGRESS':
+        return 'status-pill status-progress';
+      case 'RESOLVED':
+        return 'status-pill status-resolved';
+      case 'CLOSED':
+        return 'status-pill status-closed';
+      default:
+        return 'status-pill status-pending';
+    }
+  };
+
+  const handleUpdatePriority = async () => {
+    if (!selectedGrievance) return;
+    try {
+      const updated = await api.updatePriority(
+        selectedGrievance.id,
+        priorityDraft,
+        user.id,
+        'Priority updated by student'
+      );
+      setSelectedGrievance({ ...selectedGrievance, priority: updated.priority });
+      setGrievances((prev) => prev.map((g) => (g.id === updated.id ? { ...g, priority: updated.priority } : g)));
+    } catch (e) {
+      alert(e.message);
     }
   };
 
   return (
-    <div>
+    <div className="page">
       <Navbar />
-      <div className="mc-container">
-        
-        <MinecraftCard isStone className="mb-4">
-          <h3>📜 SUBMIT NEW GRIEVANCE (Crafting)</h3>
-          <form onSubmit={handleCreate} className="flex" style={{ flexDirection: 'column', gap: '10px' }}>
-            <input 
-              required 
-              placeholder="Title" 
-              className="mc-input" 
-              value={formData.title} 
-              onChange={e => setFormData({...formData, title: e.target.value})} 
+      <div className="container stack-lg">
+        <LiquidCard>
+          <div className="section-header">
+            <div>
+              <h2 className="section-title">Submit a new grievance</h2>
+              <p className="muted">Create a structured report for faster resolution.</p>
+            </div>
+          </div>
+          <form onSubmit={handleCreate} className="form-grid">
+            <input
+              required
+              placeholder="Title"
+              className="liquid-input"
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             />
-            <textarea 
-              required 
-              placeholder="Description" 
-              className="mc-input" 
-              rows="3"
-              value={formData.description} 
-              onChange={e => setFormData({...formData, description: e.target.value})} 
+            <textarea
+              required
+              placeholder="Description"
+              className="liquid-input"
+              rows="4"
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             />
-            
-            <div className="flex" style={{ gap: '10px' }}>
-              <select 
-                className="mc-input" 
-                value={formData.categoryId} 
-                onChange={e => setFormData({...formData, categoryId: e.target.value})}
+
+            <div className="form-row">
+              <select
+                className="liquid-input"
+                value={formData.categoryId}
+                onChange={(e) => setFormData({ ...formData, categoryId: e.target.value })}
               >
-                {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
               </select>
-              
-              <select 
-                className="mc-input" 
-                value={formData.priority} 
-                onChange={e => setFormData({...formData, priority: e.target.value})}
+
+              <select
+                className="liquid-input"
+                value={formData.priority}
+                onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
               >
-                <option value="LOW">✓ Low Priority</option>
-                <option value="MEDIUM">⚡ Medium Priority</option>
-                <option value="HIGH">🔥 High Priority</option>
+                <option value="LOW">Low priority</option>
+                <option value="MEDIUM">Medium priority</option>
+                <option value="HIGH">High priority</option>
               </select>
             </div>
-            
-            <MinecraftButton type="submit" variant="primary" disabled={loading}>
-              ⚒️ SUBMIT GRIEVANCE
-            </MinecraftButton>
-          </form>
-        </MinecraftCard>
 
-        <MinecraftCard>
-          <h3>📦 MY GRIEVANCES (Chest)</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px' }}>
-            {grievances.length === 0 && <p>No grievances in chest.</p>}
-            {grievances.map(g => (
-              <div key={g.id} className="mc-card mc-card-stone" style={{ padding: '16px', margin: 0 }}>
-                <h4>#{g.id} {g.title}</h4>
-                <div style={{ marginBottom: '10px' }}>
-                  <span className={`mc-badge ${getStatusBadgeClass(g.status)}`}>{g.status}</span>
+            <LiquidButton type="submit" variant="primary" disabled={loading}>
+              Submit grievance
+            </LiquidButton>
+          </form>
+        </LiquidCard>
+
+        <LiquidCard>
+          <div className="section-header">
+            <div>
+              <h2 className="section-title">My grievances</h2>
+              <p className="muted">Track progress and review responses.</p>
+            </div>
+          </div>
+          <div className="grid-3">
+            {grievances.length === 0 && <p className="muted">No grievances submitted yet.</p>}
+            {grievances.map((g) => (
+              <div key={g.id} className="liquid-card liquid-card-soft">
+                <div className="card-meta">
+                  <span className="mono">#{g.id}</span>
+                  <span className={getStatusBadgeClass(g.status)}>{g.status}</span>
                 </div>
-                <p style={{ fontSize: '12px' }}>Category: {g.categoryName}</p>
-                <p style={{ fontSize: '12px' }}>Priority: {g.priority}</p>
-                <MinecraftButton onClick={() => setSelectedGrievance(g)}>👁️ View Details</MinecraftButton>
+                <h4 className="card-title">{g.title}</h4>
+                <p className="muted">Category: {g.categoryName}</p>
+                <p className="muted">Priority: {g.priority}</p>
+                <LiquidButton onClick={() => setSelectedGrievance(g)}>View details</LiquidButton>
               </div>
             ))}
           </div>
-        </MinecraftCard>
+        </LiquidCard>
 
-        {/* Details Modal */}
         {selectedGrievance && (
           <div className="modal-backdrop" onClick={() => setSelectedGrievance(null)}>
-            <div className="modal-content" onClick={e => e.stopPropagation()}>
-              <MinecraftCard>
-                <div className="flex justify-between items-center mb-4">
-                  <h3>#{selectedGrievance.id} {selectedGrievance.title}</h3>
-                  <MinecraftButton variant="danger" onClick={() => setSelectedGrievance(null)}>❌</MinecraftButton>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <LiquidCard>
+                <div className="modal-header">
+                  <div>
+                    <p className="eyebrow">Grievance</p>
+                    <h3 className="section-title">
+                      #{selectedGrievance.id} {selectedGrievance.title}
+                    </h3>
+                  </div>
+                  <LiquidButton variant="danger" onClick={() => setSelectedGrievance(null)}>
+                    Close
+                  </LiquidButton>
                 </div>
-                <div className="p-4" style={{ backgroundColor: '#000', color: '#fff', fontSize: '12px', border: '4px solid #555' }}>
+                <div className="panel">
                   <p><strong>Description:</strong> {selectedGrievance.description}</p>
                   <p><strong>Status:</strong> {selectedGrievance.status}</p>
-                  
-                  {/* LocalStorage Comments Demo */}
-                  <h4 style={{ marginTop: '20px', color: 'var(--mc-diamond)' }}>Faculty Responses:</h4>
-                  <ul>
-                    {getComments(selectedGrievance.id).map(c => (
-                      <li key={c.id} style={{ marginBottom: '10px', borderBottom: '1px dashed #555', paddingBottom: '5px' }}>
-                        <strong style={{ color: 'var(--mc-gold)' }}>Faculty Response:</strong> {c.message}
+                  <div className="panel-actions">
+                    <h4 className="panel-title">Update priority</h4>
+                    <div className="form-row">
+                      <select
+                        className="liquid-input"
+                        value={priorityDraft}
+                        onChange={(e) => setPriorityDraft(e.target.value)}
+                      >
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="HIGH">High</option>
+                      </select>
+                      <LiquidButton variant="primary" onClick={handleUpdatePriority}>
+                        Save priority
+                      </LiquidButton>
+                    </div>
+                  </div>
+
+                  <h4 className="panel-title">Faculty responses</h4>
+                  <ul className="panel-list">
+                    {getComments(selectedGrievance.id).map((c) => (
+                      <li key={c.id} className="panel-item">
+                        <strong>Response:</strong> {c.message}
                       </li>
                     ))}
-                    {getComments(selectedGrievance.id).length === 0 && <li>No responses yet.</li>}
+                    {getComments(selectedGrievance.id).length === 0 && (
+                      <li className="panel-item">No responses yet.</li>
+                    )}
                   </ul>
-                  
-                  {/* Faculty Contact Info */}
-                  <h4 style={{ marginTop: '20px', color: 'var(--mc-gold)' }}>👨‍🏫 Assigned Faculty Contacts:</h4>
-                  {faculties.filter(f => f.department === selectedGrievance.categoryName).length === 0 ? (
-                    <p>No faculty assigned yet for this category.</p>
+
+                  <h4 className="panel-title">Assigned faculty contacts</h4>
+                  {faculties.filter((f) => f.department === selectedGrievance.categoryName).length === 0 ? (
+                    <p className="muted">No faculty assigned for this category.</p>
                   ) : (
-                    faculties.filter(f => f.department === selectedGrievance.categoryName).map((f, i) => (
-                      <div key={i} className="mt-2 p-3" style={{ backgroundColor: 'rgba(255,170,0,0.1)', border: '2px solid var(--mc-gold)' }}>
-                        <p><strong>Name:</strong> {f.fullName}</p>
-                        <p><strong>Email:</strong> <a href={`mailto:${f.email}`} style={{ color: '#fff', textDecoration: 'underline' }}>{f.email}</a></p>
-                        <p><strong>Phone:</strong> {f.phoneNumber}</p>
-                      </div>
-                    ))
+                    faculties
+                      .filter((f) => f.department === selectedGrievance.categoryName)
+                      .map((f, i) => (
+                        <div key={i} className="panel-card">
+                          <p><strong>Name:</strong> {f.fullName}</p>
+                          <p>
+                            <strong>Email:</strong>{' '}
+                            <a href={`mailto:${f.email}`} className="link">
+                              {f.email}
+                            </a>
+                          </p>
+                          <p><strong>Phone:</strong> {f.phoneNumber}</p>
+                        </div>
+                      ))
                   )}
-                  
+
                   {selectedGrievance.status === 'RESOLVED' && (
-                    <div className="mt-4 p-4" style={{ backgroundColor: 'rgba(0,255,0,0.1)', border: '2px dashed var(--mc-green-primary)' }}>
-                       <p>Grievance is resolved! You can submit feedback (demo).</p>
-                       <MinecraftButton variant="primary">Submit Feedback</MinecraftButton>
+                    <div className="panel-card accent">
+                      <p>Grievance resolved. You can submit feedback.</p>
+                      <LiquidButton variant="primary">Submit feedback</LiquidButton>
                     </div>
                   )}
                 </div>
-              </MinecraftCard>
+              </LiquidCard>
             </div>
           </div>
         )}
-
       </div>
     </div>
   );

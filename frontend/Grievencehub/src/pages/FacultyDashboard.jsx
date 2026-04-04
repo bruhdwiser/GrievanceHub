@@ -1,21 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
-import { MinecraftCard } from '../components/MinecraftCard';
-import { MinecraftButton } from '../components/MinecraftButton';
+import { LiquidCard } from '../components/LiquidCard';
+import { LiquidButton } from '../components/LiquidButton';
 import { addComment, escalateGrievance, isEscalated } from '../utils/mockStorage';
 
 export const FacultyDashboard = () => {
   const { user, login } = useAuth();
   const [grievances, setGrievances] = useState([]);
   const [selectedGrievance, setSelectedGrievance] = useState(null);
-  
+  const [priorityDraft, setPriorityDraft] = useState('LOW');
+
   const [commentText, setCommentText] = useState('');
   const [escalationReason, setEscalationReason] = useState('');
   const [categories, setCategories] = useState([]);
 
-  // Setup form state
   const [setupData, setSetupData] = useState({
     department: '',
     collegeId: '',
@@ -32,22 +32,30 @@ export const FacultyDashboard = () => {
     }
   }, [user.department, user.isApproved]);
 
+  useEffect(() => {
+    if (selectedGrievance?.priority) {
+      setPriorityDraft(selectedGrievance.priority);
+    }
+  }, [selectedGrievance]);
+
   const loadCategories = async () => {
     try {
       const data = await api.getCategories();
       setCategories(data);
-      if (data.length > 0) setSetupData(prev => ({ ...prev, department: data[0].name }));
-    } catch (e) { console.error("Failed to load categories"); }
+      if (data.length > 0) setSetupData((prev) => ({ ...prev, department: data[0].name }));
+    } catch (e) {
+      console.error('Failed to load categories');
+    }
   };
 
   const loadGrievances = async () => {
     try {
       const data = await api.getAllGrievances();
       const filtered = data
-        .filter(g => g.categoryName === user.department)
-        .map(g => ({
+        .filter((g) => g.categoryName === user.department)
+        .map((g) => ({
           ...g,
-          userName: '🎭 Anonymous Student',
+          userName: 'Anonymous Student',
           userEmail: 'anonymous@system.hidden'
         }));
       setGrievances(filtered);
@@ -61,13 +69,12 @@ export const FacultyDashboard = () => {
     setSetupError('');
     try {
       await api.updateFacultyDetails(user.id, setupData);
-      
-      // Update local user state so we move to the next screen
-      const updatedUser = { 
-        ...user, 
-        department: setupData.department, 
-        collegeId: setupData.collegeId, 
-        phoneNumber: setupData.phoneNumber 
+
+      const updatedUser = {
+        ...user,
+        department: setupData.department,
+        collegeId: setupData.collegeId,
+        phoneNumber: setupData.phoneNumber
       };
       login(updatedUser);
     } catch (err) {
@@ -77,7 +84,7 @@ export const FacultyDashboard = () => {
 
   const handleUpdateStatus = async (newStatus) => {
     try {
-      await api.updateStatus(selectedGrievance.id, newStatus, user.id, "Status updated by faculty");
+      await api.updateStatus(selectedGrievance.id, newStatus, user.id, 'Status updated by faculty');
       setSelectedGrievance({ ...selectedGrievance, status: newStatus });
       loadGrievances();
     } catch (e) {
@@ -85,9 +92,25 @@ export const FacultyDashboard = () => {
     }
   };
 
+  const handleUpdatePriority = async () => {
+    if (!selectedGrievance) return;
+    try {
+      const updated = await api.updatePriority(
+        selectedGrievance.id,
+        priorityDraft,
+        user.id,
+        'Priority updated by faculty'
+      );
+      setSelectedGrievance({ ...selectedGrievance, priority: updated.priority });
+      setGrievances((prev) => prev.map((g) => (g.id === updated.id ? { ...g, priority: updated.priority } : g)));
+    } catch (e) {
+      alert(e.message);
+    }
+  };
+
   const handleAddComment = () => {
     if (!commentText.trim()) return;
-    addComment(selectedGrievance.id, "FACULTY", user.username, commentText);
+    addComment(selectedGrievance.id, 'FACULTY', user.username, commentText);
     setCommentText('');
     alert('Comment sent to student.');
   };
@@ -96,175 +119,214 @@ export const FacultyDashboard = () => {
     if (!escalationReason.trim()) return;
     escalateGrievance(selectedGrievance.id, user.fullName, escalationReason);
     setEscalationReason('');
-    alert('Grievance Escalated to Admin!');
+    alert('Grievance escalated to admin.');
   };
 
   const getStatusBadgeClass = (status) => {
     switch (status) {
-      case 'PENDING': return 'badge-pending';
-      case 'IN_PROGRESS': return 'badge-in-progress';
-      case 'RESOLVED': return 'badge-resolved';
-      case 'CLOSED': return 'badge-closed';
-      default: return 'badge-pending';
+      case 'PENDING':
+        return 'status-pill status-pending';
+      case 'IN_PROGRESS':
+        return 'status-pill status-progress';
+      case 'RESOLVED':
+        return 'status-pill status-resolved';
+      case 'CLOSED':
+        return 'status-pill status-closed';
+      default:
+        return 'status-pill status-pending';
     }
   };
 
-  // State 1: Needs Setup
   if (!user.department) {
     return (
-      <div>
+      <div className="page">
         <Navbar />
-        <div className="mc-container flex items-center" style={{ minHeight: '80vh', justifyContent: 'center' }}>
-          <div style={{ width: '100%', maxWidth: '500px' }}>
-            <MinecraftCard>
-              <h3 className="text-center">📝 Faculty Setup</h3>
-              <p className="text-center mb-4">Please provide your details to complete registration.</p>
-              
-              {setupError && <div className="mc-badge badge-pending mb-4 w-full" style={{ display: 'block', backgroundColor: 'var(--mc-redstone)' }}>{setupError}</div>}
-              
-              <form onSubmit={handleSetupSubmit}>
-                <div style={{ marginBottom: '10px' }}>
-                  <label>Full Name</label>
-                  <input className="mc-input" value={user.fullName} disabled />
-                </div>
-                <div style={{ marginBottom: '10px' }}>
-                  <label>Email</label>
-                  <input className="mc-input" value={user.email} disabled />
-                </div>
-                <div style={{ marginBottom: '10px' }}>
-                  <label>Department / Category Preference</label>
-                  <select 
-                    className="mc-input" 
-                    value={setupData.department}
-                    onChange={e => setSetupData({...setupData, department: e.target.value})}
-                    required
-                  >
-                    {categories.length === 0 && <option value="">Loading categories...</option>}
-                    {categories.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
-                  </select>
-                </div>
-                <div style={{ marginBottom: '10px' }}>
-                  <label>College ID</label>
-                  <input className="mc-input" placeholder="e.g. FAC-1234" value={setupData.collegeId} onChange={e => setSetupData({...setupData, collegeId: e.target.value})} required />
-                </div>
-                <div style={{ marginBottom: '10px' }}>
-                  <label>Phone Number</label>
-                  <input className="mc-input" placeholder="e.g. 9876543210" value={setupData.phoneNumber} onChange={e => setSetupData({...setupData, phoneNumber: e.target.value})} required />
-                </div>
-                <MinecraftButton type="submit" variant="primary" className="w-full mt-4" style={{ width: '100%' }}>
-                  Submit Details
-                </MinecraftButton>
-              </form>
-            </MinecraftCard>
-          </div>
+        <div className="container center">
+          <LiquidCard className="auth-card">
+            <h3 className="section-title">Faculty setup</h3>
+            <p className="muted">Provide your details to complete registration.</p>
+
+            {setupError && <div className="status-pill status-danger">{setupError}</div>}
+
+            <form onSubmit={handleSetupSubmit} className="form-stack">
+              <input className="liquid-input" value={user.fullName} disabled />
+              <input className="liquid-input" value={user.email} disabled />
+              <select
+                className="liquid-input"
+                value={setupData.department}
+                onChange={(e) => setSetupData({ ...setupData, department: e.target.value })}
+                required
+              >
+                {categories.length === 0 && <option value="">Loading categories...</option>}
+                {categories.map((c) => (
+                  <option key={c.id} value={c.name}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="liquid-input"
+                placeholder="College ID"
+                value={setupData.collegeId}
+                onChange={(e) => setSetupData({ ...setupData, collegeId: e.target.value })}
+                required
+              />
+              <input
+                className="liquid-input"
+                placeholder="Phone number"
+                value={setupData.phoneNumber}
+                onChange={(e) => setSetupData({ ...setupData, phoneNumber: e.target.value })}
+                required
+              />
+              <LiquidButton type="submit" variant="primary" className="full-width">
+                Submit details
+              </LiquidButton>
+            </form>
+          </LiquidCard>
         </div>
       </div>
     );
   }
 
-  // State 2: Pending Approval
   if (user.department && !user.isApproved) {
     return (
-      <div>
+      <div className="page">
         <Navbar />
-        <div className="mc-container flex items-center" style={{ minHeight: '80vh', justifyContent: 'center' }}>
-          <MinecraftCard>
-            <h3 className="text-center" style={{ color: 'var(--mc-gold)' }}>⏳ Pending Approval</h3>
-            <p className="text-center mt-4" style={{ fontSize: '18px' }}>
-              Thankyou for Submitting Your Request, administrator will assign your role at the earliest
+        <div className="container center">
+          <LiquidCard className="auth-card">
+            <h3 className="section-title">Pending approval</h3>
+            <p className="muted">
+              Thank you for submitting your request. An administrator will review it shortly.
             </p>
-          </MinecraftCard>
+          </LiquidCard>
         </div>
       </div>
     );
   }
 
-  // State 3: Approved Dashboard
   return (
-    <div>
+    <div className="page">
       <Navbar />
-      <div className="mc-container">
-        <MinecraftCard>
-          <h3>🏗️ {user.department.toUpperCase()} GRIEVANCES</h3>
-          <p>Showing anonymous grievances assigned to your department.</p>
-          
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '16px', marginTop: '20px' }}>
-            {grievances.length === 0 && <p>No grievances pending.</p>}
-            {grievances.map(g => {
+      <div className="container stack-lg">
+        <LiquidCard>
+          <div className="section-header">
+            <div>
+              <h2 className="section-title">{user.department.toUpperCase()} grievances</h2>
+              <p className="muted">Anonymous reports assigned to your department.</p>
+            </div>
+          </div>
+
+          <div className="grid-3">
+            {grievances.length === 0 && <p className="muted">No grievances pending.</p>}
+            {grievances.map((g) => {
               const escalated = isEscalated(g.id);
               return (
-                <div key={g.id} className="mc-card mc-card-stone" style={{ padding: '16px', margin: 0, border: escalated ? '4px solid var(--mc-redstone)' : undefined }}>
-                  <h4>#{g.id} {g.title}</h4>
-                  <p>Student: <strong>{g.userName}</strong></p>
-                  <div style={{ marginBottom: '10px' }}>
-                    <span className={`mc-badge ${getStatusBadgeClass(g.status)}`}>{g.status}</span>
+                <div
+                  key={g.id}
+                  className={`liquid-card liquid-card-soft ${escalated ? 'alert-card' : ''}`}
+                >
+                  <div className="card-meta">
+                    <span className="mono">#{g.id}</span>
+                    <span className={getStatusBadgeClass(g.status)}>{g.status}</span>
                   </div>
-                  <p style={{ fontSize: '12px' }}>Priority: {g.priority}</p>
-                  {escalated && <p style={{ color: 'var(--mc-redstone)', fontWeight: 'bold' }}>⚠️ Escalated</p>}
-                  <MinecraftButton onClick={() => setSelectedGrievance(g)} className="w-full">🔧 Manage</MinecraftButton>
+                  <h4 className="card-title">{g.title}</h4>
+                  <p className="muted">Student: {g.userName}</p>
+                  <p className="muted">Priority: {g.priority}</p>
+                  {escalated && <p className="status-pill status-danger">Escalated</p>}
+                  <LiquidButton onClick={() => setSelectedGrievance(g)} className="full-width">
+                    Manage
+                  </LiquidButton>
                 </div>
               );
             })}
           </div>
-        </MinecraftCard>
+        </LiquidCard>
 
-        {/* Manage Modal */}
         {selectedGrievance && (
           <div className="modal-backdrop" onClick={() => setSelectedGrievance(null)}>
-            <div className="modal-content" onClick={e => e.stopPropagation()}>
-              <MinecraftCard>
-                <div className="flex justify-between items-center mb-4">
-                  <h3>Manage #{selectedGrievance.id}</h3>
-                  <MinecraftButton variant="danger" onClick={() => setSelectedGrievance(null)}>❌</MinecraftButton>
+            <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+              <LiquidCard>
+                <div className="modal-header">
+                  <div>
+                    <p className="eyebrow">Manage grievance</p>
+                    <h3 className="section-title">#{selectedGrievance.id}</h3>
+                  </div>
+                  <LiquidButton variant="danger" onClick={() => setSelectedGrievance(null)}>
+                    Close
+                  </LiquidButton>
                 </div>
-                
-                <div className="flex" style={{ gap: '20px' }}>
-                  {/* Left Column: Details & Status */}
-                  <div style={{ flex: 1 }}>
-                    <div className="p-4" style={{ backgroundColor: '#000', color: '#fff', fontSize: '12px', border: '4px solid #555' }}>
+
+                <div className="modal-grid">
+                  <div>
+                    <div className="panel">
                       <p><strong>Title:</strong> {selectedGrievance.title}</p>
                       <p><strong>Description:</strong> {selectedGrievance.description}</p>
-                      <p><strong>Student:</strong> {selectedGrievance.userName} (Hidden)</p>
-                      <p><strong>Current Status:</strong> <span className={`mc-badge ${getStatusBadgeClass(selectedGrievance.status)}`}>{selectedGrievance.status}</span></p>
+                      <p><strong>Student:</strong> {selectedGrievance.userName}</p>
+                      <p>
+                        <strong>Current status:</strong>{' '}
+                        <span className={getStatusBadgeClass(selectedGrievance.status)}>
+                          {selectedGrievance.status}
+                        </span>
+                      </p>
                     </div>
 
-                    <div className="mt-4">
-                      <h4>Update Status</h4>
-                      <div className="flex" style={{ gap: '10px' }}>
-                        <MinecraftButton variant="primary" onClick={() => handleUpdateStatus('IN_PROGRESS')}>Start Work (In Progress)</MinecraftButton>
-                        <MinecraftButton variant="primary" onClick={() => handleUpdateStatus('RESOLVED')}>Mark Resolved</MinecraftButton>
+                    <div className="panel-actions">
+                      <h4 className="panel-title">Update status</h4>
+                      <div className="button-row">
+                        <LiquidButton variant="primary" onClick={() => handleUpdateStatus('IN_PROGRESS')}>
+                          Start work
+                        </LiquidButton>
+                        <LiquidButton variant="primary" onClick={() => handleUpdateStatus('RESOLVED')}>
+                          Mark resolved
+                        </LiquidButton>
+                      </div>
+                    </div>
+
+                    <div className="panel-actions">
+                      <h4 className="panel-title">Update priority</h4>
+                      <div className="form-row">
+                        <select
+                          className="liquid-input"
+                          value={priorityDraft}
+                          onChange={(e) => setPriorityDraft(e.target.value)}
+                        >
+                          <option value="LOW">Low</option>
+                          <option value="MEDIUM">Medium</option>
+                          <option value="HIGH">High</option>
+                        </select>
+                        <LiquidButton variant="primary" onClick={handleUpdatePriority}>
+                          Save priority
+                        </LiquidButton>
                       </div>
                     </div>
                   </div>
 
-                  {/* Right Column: Actions */}
-                  <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                    <MinecraftCard isStone style={{ padding: '16px', margin: 0 }}>
-                      <h4>💬 Comment</h4>
-                      <textarea 
-                        className="mc-input" 
-                        placeholder="Message to anonymous student..." 
-                        rows="3"
-                        value={commentText}
-                        onChange={e => setCommentText(e.target.value)}
-                      ></textarea>
-                      <MinecraftButton variant="primary" onClick={handleAddComment}>📨 Send</MinecraftButton>
-                    </MinecraftCard>
+                  <div>
+                    <h4 className="panel-title">Send comment</h4>
+                    <textarea
+                      className="liquid-input"
+                      rows="3"
+                      value={commentText}
+                      onChange={(e) => setCommentText(e.target.value)}
+                    />
+                    <LiquidButton variant="primary" onClick={handleAddComment}>
+                      Send comment
+                    </LiquidButton>
 
-                    <MinecraftCard isStone style={{ padding: '16px', margin: 0 }}>
-                      <h4>⚠️ Escalate to Admin</h4>
-                      <textarea 
-                        className="mc-input" 
-                        placeholder="Reason for escalation..." 
-                        rows="2"
-                        value={escalationReason}
-                        onChange={e => setEscalationReason(e.target.value)}
-                      ></textarea>
-                      <MinecraftButton variant="danger" onClick={handleEscalate}>🚨 ESCALATE</MinecraftButton>
-                    </MinecraftCard>
+                    <h4 className="panel-title">Escalate to admin</h4>
+                    <textarea
+                      className="liquid-input"
+                      rows="2"
+                      placeholder="Reason for escalation"
+                      value={escalationReason}
+                      onChange={(e) => setEscalationReason(e.target.value)}
+                    />
+                    <LiquidButton variant="danger" onClick={handleEscalate}>
+                      Escalate
+                    </LiquidButton>
                   </div>
                 </div>
-              </MinecraftCard>
+              </LiquidCard>
             </div>
           </div>
         )}
