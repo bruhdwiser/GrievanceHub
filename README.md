@@ -1,10 +1,14 @@
 GrievanceHub - Project Context & Feature Summary
 GrievanceHub is a modern, role-based grievance management system designed for educational institutions. It features a robust Spring Boot backend and a unique, Minecraft-inspired React frontend.
 
+
+
 🏗️ Technical Stack
 Backend: Java 17+, Spring Boot 3, Spring Security (JWT), Hibernate/JPA, H2/MySQL.
 Frontend: React, Vite, Vanilla CSS (Minecraft-themed UI).
 Security: Stateless JWT authentication with role-based access control (Student, Faculty, Admin).
+
+
 🚀 Existing Features
 1. Authentication & User Management
 Role-Based Access: Specialized views and permissions for Students, Faculty, and Admins.
@@ -32,6 +36,8 @@ Global analytics (Total, Pending, Resolved counts).
 Category-based breakdown.
 View "De-anonymized" data for accountability.
 Handle escalated issues.
+
+
 🎨 Design Aesthetics
 Modern Glass Theme: The Theme is Inspired From IOS 26 update.
 Responsive Layout: Fluid design for desktop and mobile use.
