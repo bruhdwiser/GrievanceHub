@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { LiquidCard } from '../components/LiquidCard';
 import { LiquidButton } from '../components/LiquidButton';
-import { getEscalations } from '../utils/mockStorage';
+import { getEscalations, addComment, getComments } from '../utils/mockStorage';
 
 export const AdminDashboard = () => {
   const { user } = useAuth();
@@ -19,6 +19,7 @@ export const AdminDashboard = () => {
   const [priorityDraft, setPriorityDraft] = useState('LOW');
   const [statusDraft, setStatusDraft] = useState('PENDING');
   const [reassignFacultyId, setReassignFacultyId] = useState('');
+  const [adminCommentText, setAdminCommentText] = useState('');
 
   useEffect(() => {
     loadData();
@@ -93,10 +94,11 @@ export const AdminDashboard = () => {
         user.id,
         'Admin override'
       );
-      await loadData();
       setSelectedGrievance((prev) => prev ? { ...prev, status: statusValue } : prev);
+      await loadData();
+      alert(`Status updated to ${statusValue} successfully!`);
     } catch (e) {
-      alert(e.message);
+      alert(`Error updating status: ${e.message}`);
     }
   };
 
@@ -143,6 +145,13 @@ export const AdminDashboard = () => {
     } catch (e) {
       alert(e.message);
     }
+  };
+
+  const handleAddAdminComment = () => {
+    if (!adminCommentText.trim() || !selectedGrievance) return;
+    addComment(selectedGrievance.id, 'ADMIN', user.username, adminCommentText);
+    setAdminCommentText('');
+    alert('Comment added successfully.');
   };
 
   const total = grievances.length;
@@ -398,6 +407,55 @@ export const AdminDashboard = () => {
                       Delete grievance
                     </LiquidButton>
                   </div>
+                </div>
+
+                <div className="panel-actions">
+                  <h4 className="panel-title">Assigned faculty for {selectedGrievance.categoryName}</h4>
+                  {users.filter((u) => {
+                    const rName = typeof u.role === 'object' ? u.role?.name : u.role;
+                    return rName === 'FACULTY' && u.isApproved && u.department === selectedGrievance.categoryName;
+                  }).length === 0 ? (
+                    <p className="muted">No faculty assigned to this category.</p>
+                  ) : (
+                    users
+                      .filter((u) => {
+                        const rName = typeof u.role === 'object' ? u.role?.name : u.role;
+                        return rName === 'FACULTY' && u.isApproved && u.department === selectedGrievance.categoryName;
+                      })
+                      .map((f) => (
+                        <div key={f.id} className="panel-card">
+                          <p><strong>{f.fullName}</strong></p>
+                          <p className="muted">Email: {f.email}</p>
+                          <p className="muted">Phone: {f.phoneNumber}</p>
+                          <p className="muted">College ID: {f.collegeId}</p>
+                        </div>
+                      ))
+                  )}
+                </div>
+
+                <div className="panel-actions">
+                  <h4 className="panel-title">Comments</h4>
+                  <ul className="panel-list">
+                    {getComments(selectedGrievance.id).map((c) => (
+                      <li key={c.id} className="panel-item">
+                        <strong>{c.commentedBy} ({c.userType}):</strong> {c.message}
+                      </li>
+                    ))}
+                    {getComments(selectedGrievance.id).length === 0 && (
+                      <li className="panel-item">No comments yet.</li>
+                    )}
+                  </ul>
+                  <textarea
+                    className="liquid-input"
+                    rows="3"
+                    placeholder="Add a comment"
+                    value={adminCommentText}
+                    onChange={(e) => setAdminCommentText(e.target.value)}
+                    style={{ marginTop: '12px' }}
+                  />
+                  <LiquidButton variant="primary" onClick={handleAddAdminComment} style={{ marginTop: '8px' }}>
+                    Add comment
+                  </LiquidButton>
                 </div>
               </LiquidCard>
             </div>
