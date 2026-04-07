@@ -4,11 +4,13 @@ import { api } from '../utils/api';
 import { useAuth } from '../context/AuthContext';
 import { LiquidButton } from '../components/LiquidButton';
 import { LiquidCard } from '../components/LiquidCard';
+import { validateUsername, validatePassword, validateEmail } from '../utils/validation';
 
 export const AuthPage = () => {
   const [searchParams] = useSearchParams();
   const [isLogin, setIsLogin] = useState(true);
   const [error, setError] = useState('');
+  const [validationErrors, setValidationErrors] = useState({});
   const { login } = useAuth();
   const navigate = useNavigate();
 
@@ -30,6 +32,32 @@ export const AuthPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setValidationErrors({});
+
+    const errors = {};
+
+    // Always validate username and password
+    const usernameError = validateUsername(formData.username);
+    if (usernameError) errors.username = usernameError;
+
+    const passwordError = validatePassword(formData.password);
+    if (passwordError) errors.password = passwordError;
+
+    // Validate additional fields for registration
+    if (!isLogin) {
+      const emailError = validateEmail(formData.email);
+      if (emailError) errors.email = emailError;
+
+      if (!formData.fullName || formData.fullName.trim().length === 0) {
+        errors.fullName = 'Full name is required';
+      }
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setValidationErrors(errors);
+      return;
+    }
+
     try {
       if (isLogin) {
         const res = await api.login({ username: formData.username, password: formData.password });
@@ -46,7 +74,10 @@ export const AuthPage = () => {
           role: roleMap[formData.roleId]
         });
 
-        // After registration, redirect to login page instead of dashboard
+        // Show success message and redirect to login
+        setError('');
+        setValidationErrors({});
+        alert('Registration successful! Please log in.');
         navigate('/auth');
       }
     } catch (err) {
@@ -94,43 +125,74 @@ export const AuthPage = () => {
           {error && <div className="status-pill status-danger">{error}</div>}
 
           <form onSubmit={handleSubmit} className="form-stack">
-            <input
-              name="username"
-              placeholder="Username"
-              className="liquid-input"
-              value={formData.username}
-              onChange={handleChange}
-              required
-            />
-            <input
-              name="password"
-              type="password"
-              placeholder="Password"
-              className="liquid-input"
-              value={formData.password}
-              onChange={handleChange}
-              required
-            />
+            <div>
+              <input
+                name="username"
+                placeholder="Username (min 8 characters)"
+                className="liquid-input"
+                value={formData.username}
+                onChange={handleChange}
+                required
+              />
+              {validationErrors.username && (
+                <p style={{ color: '#f43f5e', fontSize: '0.85rem', marginTop: '4px' }}>
+                  {validationErrors.username}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <input
+                name="password"
+                type="password"
+                placeholder="Password (1 capital, 1 special char: !@#$)"
+                className="liquid-input"
+                value={formData.password}
+                onChange={handleChange}
+                required
+              />
+              {validationErrors.password && (
+                <p style={{ color: '#f43f5e', fontSize: '0.85rem', marginTop: '4px' }}>
+                  {validationErrors.password}
+                </p>
+              )}
+            </div>
 
             {!isLogin && (
               <div className="form-stack">
-                <input
-                  name="email"
-                  type="email"
-                  placeholder="Email"
-                  className="liquid-input"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                />
-                <input
-                  name="fullName"
-                  placeholder="Full name"
-                  className="liquid-input"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  required
-                />
+                <div>
+                  <input
+                    name="email"
+                    type="email"
+                    placeholder="Email"
+                    className="liquid-input"
+                    value={formData.email}
+                    onChange={handleChange}
+                    required
+                  />
+                  {validationErrors.email && (
+                    <p style={{ color: '#f43f5e', fontSize: '0.85rem', marginTop: '4px' }}>
+                      {validationErrors.email}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <input
+                    name="fullName"
+                    placeholder="Full name"
+                    className="liquid-input"
+                    value={formData.fullName}
+                    onChange={handleChange}
+                    required
+                  />
+                  {validationErrors.fullName && (
+                    <p style={{ color: '#f43f5e', fontSize: '0.85rem', marginTop: '4px' }}>
+                      {validationErrors.fullName}
+                    </p>
+                  )}
+                </div>
+
                 <select
                   name="roleId"
                   className="liquid-input"
