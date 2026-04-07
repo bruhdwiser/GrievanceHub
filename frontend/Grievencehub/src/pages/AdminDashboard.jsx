@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { LiquidCard } from '../components/LiquidCard';
 import { LiquidButton } from '../components/LiquidButton';
-import { getEscalations, addComment, getComments } from '../utils/mockStorage';
+import { getEscalations, addComment, getComments, getCommentsByType } from '../utils/mockStorage';
 
 export const AdminDashboard = () => {
   const { user } = useAuth();
@@ -20,6 +20,8 @@ export const AdminDashboard = () => {
   const [statusDraft, setStatusDraft] = useState('PENDING');
   const [reassignFacultyId, setReassignFacultyId] = useState('');
   const [adminCommentText, setAdminCommentText] = useState('');
+  const [adminStudentCommentText, setAdminStudentCommentText] = useState('');
+  const [adminFacultyCommentText, setAdminFacultyCommentText] = useState('');
 
   useEffect(() => {
     loadData();
@@ -152,6 +154,20 @@ export const AdminDashboard = () => {
     addComment(selectedGrievance.id, 'ADMIN', user.username, adminCommentText);
     setAdminCommentText('');
     alert('Comment added successfully.');
+  };
+
+  const handleAddAdminStudentComment = () => {
+    if (!adminStudentCommentText.trim() || !selectedGrievance) return;
+    addComment(selectedGrievance.id, 'ADMIN', user.username, adminStudentCommentText, 'ADMIN_TO_STUDENT');
+    setAdminStudentCommentText('');
+    alert('Message sent to student.');
+  };
+
+  const handleAddAdminFacultyComment = () => {
+    if (!adminFacultyCommentText.trim() || !selectedGrievance) return;
+    addComment(selectedGrievance.id, 'ADMIN', user.username, adminFacultyCommentText, 'ADMIN_TO_FACULTY');
+    setAdminFacultyCommentText('');
+    alert('Message sent to faculty.');
   };
 
   const total = grievances.length;
@@ -434,27 +450,66 @@ export const AdminDashboard = () => {
                 </div>
 
                 <div className="panel-actions">
-                  <h4 className="panel-title">Comments</h4>
-                  <ul className="panel-list">
-                    {getComments(selectedGrievance.id).map((c) => (
-                      <li key={c.id} className="panel-item">
-                        <strong>{c.commentedBy} ({c.userType}):</strong> {c.message}
-                      </li>
-                    ))}
-                    {getComments(selectedGrievance.id).length === 0 && (
-                      <li className="panel-item">No comments yet.</li>
-                    )}
-                  </ul>
+                  <h4 className="panel-title">Conversation with student</h4>
+
+                  <div style={{ marginBottom: '16px' }}>
+                    <h5 className="panel-title" style={{ fontSize: '0.9rem', marginBottom: '8px' }}>Your messages to student:</h5>
+                    <ul className="panel-list">
+                      {getCommentsByType(selectedGrievance.id, 'ADMIN_TO_STUDENT').map((c) => (
+                        <li key={c.id} className="panel-item">
+                          <strong>You:</strong> {c.message}
+                          <span className="muted" style={{ fontSize: '0.75rem', display: 'block', marginTop: '4px' }}>
+                            {new Date(c.timestamp).toLocaleDateString()}
+                          </span>
+                        </li>
+                      ))}
+                      {getCommentsByType(selectedGrievance.id, 'ADMIN_TO_STUDENT').length === 0 && (
+                        <li className="panel-item">No messages sent yet.</li>
+                      )}
+                    </ul>
+                  </div>
+
                   <textarea
                     className="liquid-input"
                     rows="3"
-                    placeholder="Add a comment"
-                    value={adminCommentText}
-                    onChange={(e) => setAdminCommentText(e.target.value)}
-                    style={{ marginTop: '12px' }}
+                    placeholder="Send message to student..."
+                    value={adminStudentCommentText}
+                    onChange={(e) => setAdminStudentCommentText(e.target.value)}
                   />
-                  <LiquidButton variant="primary" onClick={handleAddAdminComment} style={{ marginTop: '8px' }}>
-                    Add comment
+                  <LiquidButton variant="primary" onClick={handleAddAdminStudentComment} style={{ marginTop: '8px' }}>
+                    Send to student
+                  </LiquidButton>
+                </div>
+
+                <div className="panel-actions">
+                  <h4 className="panel-title">Conversation with faculty</h4>
+
+                  <div style={{ marginBottom: '16px' }}>
+                    <h5 className="panel-title" style={{ fontSize: '0.9rem', marginBottom: '8px' }}>Your messages to faculty:</h5>
+                    <ul className="panel-list">
+                      {getCommentsByType(selectedGrievance.id, 'ADMIN_TO_FACULTY').map((c) => (
+                        <li key={c.id} className="panel-item">
+                          <strong>You:</strong> {c.message}
+                          <span className="muted" style={{ fontSize: '0.75rem', display: 'block', marginTop: '4px' }}>
+                            {new Date(c.timestamp).toLocaleDateString()}
+                          </span>
+                        </li>
+                      ))}
+                      {getCommentsByType(selectedGrievance.id, 'ADMIN_TO_FACULTY').length === 0 && (
+                        <li className="panel-item">No messages sent yet.</li>
+                      )}
+                    </ul>
+                  </div>
+
+                  <textarea
+                    className="liquid-input"
+                    rows="3"
+                    placeholder="Send message to faculty..."
+                    value={adminFacultyCommentText}
+                    onChange={(e) => setAdminFacultyCommentText(e.target.value)}
+                  />
+                  <LiquidButton variant="primary" onClick={handleAddAdminFacultyComment} style={{ marginTop: '8px' }}>
+                    Send to faculty
                   </LiquidButton>
                 </div>
               </LiquidCard>

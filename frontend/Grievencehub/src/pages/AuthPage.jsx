@@ -128,13 +128,13 @@ export const AuthPage = () => {
             <div>
               <input
                 name="username"
-                placeholder="Username (min 8 characters)"
+                placeholder={!isLogin ? "Username (min 8 characters)" : "Username"}
                 className="liquid-input"
                 value={formData.username}
                 onChange={handleChange}
                 required
               />
-              {validationErrors.username && (
+              {!isLogin && validationErrors.username && (
                 <p style={{ color: '#f43f5e', fontSize: '0.85rem', marginTop: '4px' }}>
                   {validationErrors.username}
                 </p>
@@ -145,13 +145,13 @@ export const AuthPage = () => {
               <input
                 name="password"
                 type="password"
-                placeholder="Password (1 capital, 1 special char: !@#$)"
+                placeholder={!isLogin ? "Password (1 capital, 1 special char: !@#$)" : "Password"}
                 className="liquid-input"
                 value={formData.password}
                 onChange={handleChange}
                 required
               />
-              {validationErrors.password && (
+              {!isLogin && validationErrors.password && (
                 <p style={{ color: '#f43f5e', fontSize: '0.85rem', marginTop: '4px' }}>
                   {validationErrors.password}
                 </p>

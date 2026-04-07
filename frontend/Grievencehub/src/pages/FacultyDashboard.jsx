@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { LiquidCard } from '../components/LiquidCard';
 import { LiquidButton } from '../components/LiquidButton';
-import { addComment, escalateGrievance, isEscalated } from '../utils/mockStorage';
+import { addComment, escalateGrievance, isEscalated, getCommentsByType } from '../utils/mockStorage';
 
 export const FacultyDashboard = () => {
   const { user, login } = useAuth();
@@ -110,7 +110,7 @@ export const FacultyDashboard = () => {
 
   const handleAddComment = () => {
     if (!commentText.trim()) return;
-    addComment(selectedGrievance.id, 'FACULTY', user.username, commentText);
+    addComment(selectedGrievance.id, 'FACULTY', user.username, commentText, 'FACULTY_TO_STUDENT');
     setCommentText('');
     alert('Comment sent to student.');
   };
@@ -302,15 +302,51 @@ export const FacultyDashboard = () => {
                   </div>
 
                   <div>
-                    <h4 className="panel-title">Send comment</h4>
+                    <h4 className="panel-title">Conversation with student</h4>
+
+                    <div style={{ marginBottom: '16px' }}>
+                      <h5 className="panel-title" style={{ fontSize: '0.9rem', marginBottom: '8px' }}>Your messages to student:</h5>
+                      <ul className="panel-list">
+                        {getCommentsByType(selectedGrievance.id, 'FACULTY_TO_STUDENT').map((c) => (
+                          <li key={c.id} className="panel-item">
+                            <strong>You:</strong> {c.message}
+                            <span className="muted" style={{ fontSize: '0.75rem', display: 'block', marginTop: '4px' }}>
+                              {new Date(c.timestamp).toLocaleDateString()}
+                            </span>
+                          </li>
+                        ))}
+                        {getCommentsByType(selectedGrievance.id, 'FACULTY_TO_STUDENT').length === 0 && (
+                          <li className="panel-item">No messages sent yet.</li>
+                        )}
+                      </ul>
+                    </div>
+
+                    <div style={{ marginBottom: '16px' }}>
+                      <h5 className="panel-title" style={{ fontSize: '0.9rem', marginBottom: '8px' }}>Student responses:</h5>
+                      <ul className="panel-list">
+                        {getCommentsByType(selectedGrievance.id, 'STUDENT_TO_FACULTY').map((c) => (
+                          <li key={c.id} className="panel-item">
+                            <strong>{c.authorUsername}:</strong> {c.message}
+                            <span className="muted" style={{ fontSize: '0.75rem', display: 'block', marginTop: '4px' }}>
+                              {new Date(c.timestamp).toLocaleDateString()}
+                            </span>
+                          </li>
+                        ))}
+                        {getCommentsByType(selectedGrievance.id, 'STUDENT_TO_FACULTY').length === 0 && (
+                          <li className="panel-item">No responses from student yet.</li>
+                        )}
+                      </ul>
+                    </div>
+
                     <textarea
                       className="liquid-input"
                       rows="3"
+                      placeholder="Send message to student"
                       value={commentText}
                       onChange={(e) => setCommentText(e.target.value)}
                     />
-                    <LiquidButton variant="primary" onClick={handleAddComment}>
-                      Send comment
+                    <LiquidButton variant="primary" onClick={handleAddComment} style={{ marginTop: '8px' }}>
+                      Send message
                     </LiquidButton>
 
                     <h4 className="panel-title">Escalate to admin</h4>

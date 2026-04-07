@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { Navbar } from '../components/Navbar';
 import { LiquidCard } from '../components/LiquidCard';
 import { LiquidButton } from '../components/LiquidButton';
-import { getComments } from '../utils/mockStorage';
+import { getComments, getCommentsByType, addComment } from '../utils/mockStorage';
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
@@ -15,6 +15,7 @@ export const StudentDashboard = () => {
   const [loading, setLoading] = useState(false);
   const [selectedGrievance, setSelectedGrievance] = useState(null);
   const [priorityDraft, setPriorityDraft] = useState('LOW');
+  const [studentResponseText, setStudentResponseText] = useState('');
 
   useEffect(() => {
     loadCategories();
@@ -101,6 +102,13 @@ export const StudentDashboard = () => {
     } catch (e) {
       alert(e.message);
     }
+  };
+
+  const handleAddStudentResponse = () => {
+    if (!studentResponseText.trim() || !selectedGrievance) return;
+    addComment(selectedGrievance.id, 'STUDENT', user.username, studentResponseText, 'STUDENT_TO_FACULTY');
+    setStudentResponseText('');
+    alert('Response sent to faculty.');
   };
 
   return (
@@ -223,15 +231,42 @@ export const StudentDashboard = () => {
 
                   <h4 className="panel-title">Faculty responses</h4>
                   <ul className="panel-list">
-                    {getComments(selectedGrievance.id).map((c) => (
+                    {getCommentsByType(selectedGrievance.id, 'FACULTY_TO_STUDENT').map((c) => (
                       <li key={c.id} className="panel-item">
-                        <strong>Response:</strong> {c.message}
+                        <strong>{c.authorUsername} (Faculty):</strong> {c.message}
+                        <span className="muted" style={{ fontSize: '0.75rem', display: 'block', marginTop: '4px' }}>
+                          {new Date(c.timestamp).toLocaleDateString()}
+                        </span>
                       </li>
                     ))}
-                    {getComments(selectedGrievance.id).length === 0 && (
-                      <li className="panel-item">No responses yet.</li>
+                    {getCommentsByType(selectedGrievance.id, 'FACULTY_TO_STUDENT').length === 0 && (
+                      <li className="panel-item">No responses from faculty yet.</li>
                     )}
                   </ul>
+
+                  <h4 className="panel-title" style={{ marginTop: '16px' }}>Your responses to faculty</h4>
+                  <ul className="panel-list">
+                    {getCommentsByType(selectedGrievance.id, 'STUDENT_TO_FACULTY').map((c) => (
+                      <li key={c.id} className="panel-item">
+                        <strong>You:</strong> {c.message}
+                        <span className="muted" style={{ fontSize: '0.75rem', display: 'block', marginTop: '4px' }}>
+                          {new Date(c.timestamp).toLocaleDateString()}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <textarea
+                    className="liquid-input"
+                    rows="3"
+                    placeholder="Reply to faculty..."
+                    value={studentResponseText}
+                    onChange={(e) => setStudentResponseText(e.target.value)}
+                    style={{ marginTop: '12px' }}
+                  />
+                  <LiquidButton variant="primary" onClick={handleAddStudentResponse} style={{ marginTop: '8px' }}>
+                    Send response
+                  </LiquidButton>
 
                   <h4 className="panel-title">Assigned faculty contacts</h4>
                   {faculties.filter((f) => f.department === selectedGrievance.categoryName).length === 0 ? (
