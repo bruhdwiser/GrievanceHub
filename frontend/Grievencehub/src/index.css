@@ -402,6 +402,8 @@ a {
 
 .modal-content {
   width: min(900px, 92vw);
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-header {

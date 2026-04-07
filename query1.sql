@@ -15,6 +15,10 @@ CREATE TABLE users (
     full_name VARCHAR(100),
     role_id INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    department VARCHAR(100),
+    college_id VARCHAR(50),
+    phone_number VARCHAR(20),
+    is_approved BOOLEAN DEFAULT TRUE,
     FOREIGN KEY (role_id) REFERENCES roles(id)
 );
 
@@ -101,7 +105,7 @@ VALUES (3, 'PENDING', 'IN_PROGRESS', 2, 'Assigned to maintenance team');
 UPDATE users SET password = '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy' WHERE username = 'student1';
 SELECT * FROM users;
 
-SELECT * from users
+SELECT * from users;
 
     -- Update all passwords to BCrypt hash of "password123"
 UPDATE users

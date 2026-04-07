@@ -38,7 +38,7 @@ export const AuthPage = () => {
       } else {
         const roleMap = { '1': 'STUDENT', '3': 'FACULTY' };
 
-        const res = await api.register({
+        await api.register({
           username: formData.username,
           password: formData.password,
           email: formData.email,
@@ -46,10 +46,8 @@ export const AuthPage = () => {
           role: roleMap[formData.roleId]
         });
 
-        const normalizedRole = typeof res.role === 'object' ? res.role.name : res.role;
-        const normalizedUser = { ...res, role: normalizedRole };
-        login(normalizedUser);
-        redirectBasedOnRole(normalizedRole);
+        // After registration, redirect to login page instead of dashboard
+        navigate('/auth');
       }
     } catch (err) {
       setError(err.message || 'Authentication failed');
